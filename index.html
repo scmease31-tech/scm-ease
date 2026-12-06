@@ -1697,7 +1697,7 @@
   .tab-del{display:none;margin-left:6px;background:none;border:none;color:rgba(220,38,38,.6);font-size:13px;font-weight:700;cursor:pointer;padding:0 2px;line-height:1;vertical-align:middle}
   .tab-del:hover{color:#dc2626}
   body.admin-active .tab-del{display:inline}
-  body.admin-active{padding-bottom:52px}
+  body.admin-active, body:has(.admin-toolbar.show){padding-bottom:52px}
 
   /* ═══ VENDOR SHEET STYLES ═══ */
   .vendor-kpi-row {
@@ -2429,7 +2429,8 @@
       <span class="nav-label">Planning vs Stock</span>
     </button>
     <div class="sb-submenu" data-parent="modePlan">
-      <button class="sb-subitem active" data-pv="customers" onclick="switchPlanView('customers');sbSetActive(this)">Customer Orders</button>
+      <button class="sb-subitem active" data-pv="dashboard" onclick="switchPlanView('dashboard');sbSetActive(this)">Line Dashboard</button>
+      <button class="sb-subitem" data-pv="customers" onclick="switchPlanView('customers');sbSetActive(this)">Customer Orders</button>
       <button class="sb-subitem" data-pv="customerMaterials" onclick="switchPlanView('customerMaterials');sbSetActive(this)">Customer Materials</button>
       <button class="sb-subitem" data-pv="modules" onclick="switchPlanView('modules');sbSetActive(this)">Module Summary</button>
       <button class="sb-subitem" data-pv="consolidated" onclick="switchPlanView('consolidated');sbSetActive(this)">Consolidated Materials</button>
@@ -2505,6 +2506,8 @@
     try { localStorage.setItem('sbCollapsed', collapsed ? '1' : '0'); } catch(e){}
   };
   try { if (localStorage.getItem('sbCollapsed') === '1') document.body.classList.add('sb-collapsed'); } catch(e){}
+  // Phones / narrow windows: the 226px sidebar left ~150px for the page, so start collapsed (icons only)
+  if (window.innerWidth < 860) document.body.classList.add('sb-collapsed');
 </script>
 
 <style>
@@ -2744,15 +2747,25 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
         Filter
       </span>
-      <select id="planFilterCustomer" onchange="applyPlanFilters()" style="padding:4px 8px; border:1px solid var(--line2); border-radius:6px; font-size:12px; font-family:inherit; background:#fff; color:var(--ink); min-width:130px;">
-        <option value="">All Customers</option>
-      </select>
-      <select id="planFilterModule" onchange="applyPlanFilters()" style="padding:4px 8px; border:1px solid var(--line2); border-radius:6px; font-size:12px; font-family:inherit; background:#fff; color:var(--ink); min-width:120px;">
-        <option value="">All Modules</option>
-      </select>
-      <select id="planFilterLine" onchange="applyPlanFilters()" style="padding:4px 8px; border:1px solid var(--line2); border-radius:6px; font-size:12px; font-family:inherit; background:#fff; color:var(--ink); min-width:100px;">
-        <option value="">All Lines</option>
-      </select>
+<style>
+  .ms{position:relative;display:inline-block}
+  .ms-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line2);border-radius:6px;font-size:12px;font-family:inherit;background:#fff;color:var(--ink);min-width:120px;cursor:pointer;justify-content:space-between}
+  .ms.ms-active .ms-btn{border-color:#7c3aed;background:#f5f3ff;color:#5b21b6;font-weight:600}
+  .ms-caret{font-size:10px;color:var(--muted)}
+  .ms-panel{display:none;position:absolute;z-index:60;top:calc(100% + 4px);left:0;min-width:220px;max-width:320px;background:#fff;border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.14);padding:8px}
+  .ms.ms-open .ms-panel{display:block}
+  .ms-search{width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid var(--line2);border-radius:6px;font-size:12px;margin-bottom:6px}
+  .ms-actions{display:flex;gap:6px;margin-bottom:6px}
+  .ms-actions button{flex:1;font-size:11px;padding:3px 6px;border:1px solid var(--line2);background:#f8fafc;border-radius:6px;cursor:pointer}
+  .ms-list{max-height:240px;overflow:auto}
+  .ms-opt{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:6px;font-size:12px;cursor:pointer}
+  .ms-opt:hover{background:#f1f5f9}
+  .ms-opt input{accent-color:var(--solar-1)}
+  .ms-none{font-size:12px;color:var(--muted);padding:6px}
+</style>
+      <div class="ms" id="planFilterCustomer" data-ph="All Customers" data-noun="customers" title="Pick one or more customers"></div>
+      <div class="ms" id="planFilterModule" data-ph="All Modules" data-noun="module types" title="Pick one or more module types"></div>
+      <div class="ms" id="planFilterLine" data-ph="All Lines" data-noun="lines" title="Pick one or more production lines"></div>
       <button class="btn btn-outline" style="font-size:11px; padding:4px 9px;" onclick="resetDateRange()" title="Reset date range to full period">↺ Dates</button>
       <button class="btn btn-outline" style="font-size:11px; padding:4px 9px;" onclick="resetPlanFilters()" title="Clear customer / module / line filters">✕ Filters</button>
       <span id="planDateRange" style="font-size:11px; color:var(--muted);"></span>
@@ -2762,7 +2775,8 @@
     <!-- View Tabs + Global Search -->
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom: 10px;">
       <div class="plan-view-tabs" style="margin-bottom:0;">
-        <button class="plan-view-tab active" data-planview="customers" onclick="switchPlanView('customers')">👥 Customer Orders</button>
+        <button class="plan-view-tab active" data-planview="dashboard" onclick="switchPlanView('dashboard')">🏭 Line Dashboard</button>
+        <button class="plan-view-tab" data-planview="customers" onclick="switchPlanView('customers')">👥 Customer Orders</button>
         <button class="plan-view-tab" data-planview="customerMaterials" onclick="switchPlanView('customerMaterials')">🔗 Customer Materials</button>
         <button class="plan-view-tab" data-planview="modules" onclick="switchPlanView('modules')">📦 Module Summary</button>
         <button class="plan-view-tab" data-planview="consolidated" onclick="switchPlanView('consolidated')">📋 Consolidated Materials</button>
@@ -2776,8 +2790,67 @@
       </div>
     </div>
 
+    <!-- Line Dashboard (default view): Line → Customer → Order → Materials, all expandable -->
+    <style>
+      #planViewDashboard .dash-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+      #planViewDashboard .dash-note{font-size:11px;color:var(--muted);flex:1 1 320px}
+      #planViewDashboard .dash-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+      #planViewDashboard .dash-kpi{background:#fff;border:1px solid var(--line);border-left:4px solid #3b82f6;border-radius:10px;padding:10px 12px}
+      #planViewDashboard .dash-kpi.ok{border-left-color:var(--solar-1)} #planViewDashboard .dash-kpi.warn{border-left-color:#f59e0b} #planViewDashboard .dash-kpi.bad{border-left-color:var(--danger)}
+      #planViewDashboard .dash-kpi .l{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+      #planViewDashboard .dash-kpi .v{font-size:22px;font-weight:800;color:var(--ink);line-height:1.25}
+      #planViewDashboard .dash-kpi .s{font-size:11px;color:var(--muted)}
+      #planViewDashboard .dash-mix{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+      #planViewDashboard .dash-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 9px;border-radius:999px;background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;white-space:nowrap}
+      #planViewDashboard .dash-chip.mod{background:#eef6ff;color:#1d4ed8;border-color:#cfe0fb}
+      #planViewDashboard details>summary{list-style:none;cursor:pointer;user-select:none}
+      #planViewDashboard details>summary::-webkit-details-marker{display:none}
+      #planViewDashboard .dash-caret{display:inline-block;width:14px;color:var(--muted);transition:transform .15s}
+      #planViewDashboard details[open]>summary .dash-caret{transform:rotate(90deg)}
+      #planViewDashboard .dash-line{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+      #planViewDashboard .dash-line>summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;background:linear-gradient(90deg,#f0fdf6,#fff)}
+      #planViewDashboard .dash-line-name{font-weight:800;font-size:15px;color:var(--ink);margin-right:4px}
+      #planViewDashboard .dash-removed>summary{background:linear-gradient(90deg,#f8fafc,#fff)}
+      #planViewDashboard .dash-sum-r{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12px;color:var(--ink2)}
+      #planViewDashboard .dash-cust{border-top:1px solid var(--line)}
+      #planViewDashboard .dash-cust>summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 14px 9px 28px}
+      #planViewDashboard .dash-cust>summary:hover,#planViewDashboard .dash-order>summary:hover{background:#f8fafc}
+      #planViewDashboard .dash-cust-name{font-weight:700;color:var(--ink)}
+      #planViewDashboard .dash-orders{padding:4px 14px 12px 28px;overflow-x:auto}
+      #planViewDashboard .dash-grid{display:grid;grid-template-columns:16px minmax(180px,2.2fr) minmax(110px,1.1fr) 60px repeat(5,minmax(78px,.85fr)) 90px minmax(120px,1fr);gap:8px;align-items:center;min-width:1080px;font-size:12px;padding:6px 4px}
+      #planViewDashboard .dash-ghead{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:1px solid var(--line)}
+      #planViewDashboard .dash-order{border-bottom:1px dashed #e5e7eb}
+      #planViewDashboard .dash-oa{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #planViewDashboard .num{text-align:right;font-variant-numeric:tabular-nums}
+      #planViewDashboard .num.ok{color:var(--solar-1);font-weight:700} #planViewDashboard .num.warn{color:#b45309;font-weight:700} #planViewDashboard .num.bad{color:#b3261e}
+      #planViewDashboard .dash-bar{display:inline-block;width:70px;height:7px;border-radius:99px;background:#e5e7eb;vertical-align:middle;overflow:hidden;margin-right:6px}
+      #planViewDashboard .dash-bar>span{display:block;height:100%;background:linear-gradient(90deg,#25d19a,#1a9e76)}
+      #planViewDashboard .dash-pct{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+      #planViewDashboard .dash-bom{margin:4px 0 10px 24px;min-width:900px}
+      #planViewDashboard .dash-bom-head{font-size:12px;font-weight:700;color:var(--ink2);margin:6px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+      #planViewDashboard .dash-bom-tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+      #planViewDashboard .dash-bom-tbl th{background:#f8fafc;text-align:left;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;padding:5px 8px;border-bottom:1px solid var(--line)}
+      #planViewDashboard .dash-bom-tbl td{padding:4px 8px;border-bottom:1px solid #f1f5f9}
+      #planViewDashboard .dash-bom-tbl th.num,#planViewDashboard .dash-bom-tbl td.num{text-align:right}
+      #planViewDashboard .dash-mini{font-size:11px;padding:2px 8px}
+      #planViewDashboard .dash-hist{font-size:11px;color:var(--muted);margin:4px 0 0 24px}
+      #planViewDashboard .dash-empty{padding:18px;color:var(--muted);text-align:center;background:#fff;border:1px dashed var(--line2);border-radius:10px}
+    </style>
+    <div id="planViewDashboard">
+      <div class="dash-toolbar">
+        <div class="section-label" style="margin:0">Line-wise Production Dashboard</div>
+        <button class="btn btn-outline dash-mini" onclick="dashExpandAll('lines')" title="Open every line and customer">⊞ Expand lines</button>
+        <button class="btn btn-outline dash-mini" onclick="dashExpandAll(true)" title="Open everything, including each order's materials">⊞ Expand all</button>
+        <button class="btn btn-outline dash-mini" onclick="dashExpandAll(false)">⊟ Collapse all</button>
+        <button class="btn btn-outline dash-mini" onclick="planToConsumption()" title="Set the Consumption calculator's module quantities from this plan (selected period and filters)">📥 Use these quantities in Consumption</button>
+        <button class="btn btn-outline dash-mini" onclick="clearOrderMemory()" title="Forget remembered completed / pending history">🧹 Clear order memory</button>
+        <span class="dash-note"><b>Pending</b> = quantity still planned from today on. <b>Completed</b> = Order Qty − Pending (never more than what was planned on past dates). <b>Not yet planned</b> = Order Qty − Completed − Pending. Remembered in this browser across uploads of the planning file. Click a line, customer or order to open it; an order shows its materials from the Consumption sheet.</span>
+      </div>
+      <div id="planDashboardBody"></div>
+    </div>
+
     <!-- Customer-wise Summary View -->
-    <div id="planViewCustomers">
+    <div id="planViewCustomers" style="display:none;">
       <div class="section-label" id="orderTitle">Customer-wise Planning Summary</div>
       <div class="cust-grid" id="custSummaryGrid"></div>
       <div class="section-label" style="margin-top: 10px;">All Orders Detail</div>
@@ -3214,7 +3287,7 @@ const VENDOR_SHEETS = {
       <button class="btn btn-primary" onclick="poAddRow()">+ Row</button>
       <button class="btn btn-outline" onclick="poAddColumn()">+ Column</button>
       <button class="btn btn-outline" onclick="poExport()">&#8681; Export</button>
-      <button class="btn btn-ghost" onclick="poClear()">Clear</button>
+      <button class="btn btn-outline" onclick="poClear()">Clear</button>
     </div>
   </div>
 
@@ -3324,7 +3397,7 @@ const VENDOR_SHEETS = {
     [/edge seal|glass hole|sealing tape/, /edge sealing tape/],
     [/glass/, /solar glass|glass/],
     [/eva patch|\bpatch\b/, /eva patch|patch/],
-    [/\bepe\b|solar epe/, /epe/],
+    [/\bepe\b|solar epe|^(?!.*\beva\b).*encapsulant/, /^(?!.*patch).*(\bepe\b|encapsulant)/],
     [/\beva\b|solar eva/, /\beva\b/],
     [/back ?sheet/, /back ?sheet/],
     [/interconnect|cell connector/, /cell connector|ribbon/],
@@ -3405,11 +3478,14 @@ const VENDOR_SHEETS = {
   }
 
   function findCol(H, pats, excl){
-    for(let i=0;i<H.length;i++){
-      const h = String(H[i]==null?'':H[i]).trim().toLowerCase();
-      if(!h) continue;
-      if(excl && excl.some(x=>h.includes(x))) continue;
-      if(pats.some(p=>h.includes(p))) return i;
+    // patterns are in priority order: try each pattern across all headers before the next one
+    for(const p of pats){
+      for(let i=0;i<H.length;i++){
+        const h = String(H[i]==null?'':H[i]).trim().toLowerCase();
+        if(!h) continue;
+        if(excl && excl.some(x=>h.includes(x))) continue;
+        if(h.includes(p)) return i;
+      }
     }
     return -1;
   }
@@ -3493,6 +3569,7 @@ const VENDOR_SHEETS = {
         const aoa = XLSX.utils.sheet_to_json(ws, {header:1, raw:false, defval:''});
         const tag = sourceTag(file.name);
         const rows = parseAOA(aoa, tag);
+        rows.forEach(function(r){ r._slot = slot; });
         poBySlot[slot] = rows;
         poNames[slot] = file.name;
         if(nameEl) nameEl.textContent = '✅ ' + file.name + ' — ' + rows.length + ' open PO line' + (rows.length===1?'':'s') + ' (sheet: ' + sheet + ')';
@@ -3508,7 +3585,16 @@ const VENDOR_SHEETS = {
   }
 
   function rebuild(){
-    poRows = [].concat(poBySlot.a||[], poBySlot.b||[]);
+    // Replace only the rows of the file(s) just loaded. Keep manual "+ Row" lines, "From Stock Statement"
+    // lines and the other file's rows restored from a previous visit (poBySlot is empty after a reload).
+    const slotRows = [].concat(poBySlot.a||[], poBySlot.b||[]);
+    const newTags = new Set(slotRows.map(function(r){ return r.source; }));
+    const keep = poRows.filter(function(r){
+      if(slotRows.indexOf(r) >= 0) return false;
+      if(r._slot) return !poBySlot[r._slot];
+      return !newTags.has(r.source);          // older saves: rows of the same file tag are replaced
+    });
+    poRows = slotRows.concat(keep);
     save(); populateSourceFilter(); renderAll();
   }
   function save(){
@@ -3683,7 +3769,7 @@ const VENDOR_SHEETS = {
   window.poSort = function(k){ if(sortKey===k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = true; } updateArrows(); applyFilters(); };
   window.poPage = function(p){ page = p; renderBody(); };
   window.poSetPageSize = function(v){ pageSize = parseInt(v,10) || 0; page = 1; renderBody(); };
-  window.poDeleteRow = function(gi){ if(poRows[gi]){ poRows.splice(gi,1); save(); renderKpis(); applyFilters(); } };
+  window.poDeleteRow = function(gi){ if(poRows[gi]){ const p = page; poRows.splice(gi,1); save(); renderKpis(); applyFilters(); if(p !== page){ page = p; renderBody(); } } };
   window.poAddRow = function(){
     const o = {}; cols().forEach(function(c){ o[c.k] = ''; });
     o.status = 'Pending'; o.source = 'manual';
@@ -3892,6 +3978,7 @@ const VENDOR_SHEETS = {
   // Expose an open-PO lookup for the Planning tab. matchStrs = item code(s) / description keyword(s).
   // Returns real open POs only (PO No present and not 0, status not closed).
   window.poFindOpen = function(matchStrs){
+    if(!inited && !poRows.length) load();
     if(!Array.isArray(matchStrs)) matchStrs = [matchStrs];
     const needles = matchStrs.map(function(s){ return String(s==null?'':s).toLowerCase().trim(); }).filter(Boolean);
     if(!needles.length || !poRows.length) return [];
@@ -4412,14 +4499,51 @@ const VENDOR_SHEETS = {
 
 <script>
 // ── DATA ─────────────────────────────────────────────────────────────────
-const baseModules = [{"key":"m10r","name":"M10R Topcon","rows":[{"sr":1,"group":"Solar Cell","spec":"TopCon Crystalline 182.2 x 183.75 mm, M10R- 16 BB","uom":"Nos","qty":72,"wastage":1.5,"consumption":73.08},{"sr":2,"group":"Solar Glass","spec":"Low Iron Semi tempered ARC glass 2272x1128x2 mm","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":3,"group":"Solar Glass","spec":"Low Iron Semi tempered ARC glass 2272x1128x2 mm With 3 Hole (Dia 12 mm) & White Pattern","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":4,"group":"EPE Front side","spec":"Encapsulant 480 GSM 2277 1126","uom":"SQM","qty":2.563902,"wastage":0.5,"consumption":2.57672151},{"sr":5,"group":"EPE Back Side","spec":"Encapsulant 480 GSM 2277 1126","uom":"SQM","qty":2.563902,"wastage":0.5,"consumption":2.57672151},{"sr":6,"group":"Cell Connector- Ribbon","spec":"Sn/Pb- 60/40 or 63/37 Diameter (0.26mm)","uom":"Kg","qty":0.201,"wastage":1.5,"consumption":0.204015},{"sr":7,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 or 63/37 6mm x 0.35mm","uom":"Kg","qty":0.0205,"wastage":0.5,"consumption":0.0206025},{"sr":8,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 or 63/37 4mm x 0.35mm","uom":"Kg","qty":0.0245,"wastage":0.5,"consumption":0.0246225},{"sr":9,"group":"Junction box","spec":"3-Split JB, IP68, 1500V, 30A diode, Cable 1×4mm²_ 0.4Mtr","uom":"Set","qty":1,"wastage":0.2,"consumption":1.002},{"sr":10,"group":"RTV (Junction Box+Frame)","spec":"White RTV","uom":"Kg","qty":0.341,"wastage":1,"consumption":0.34441},{"sr":11,"group":"Potting Material","spec":"Part A","uom":"Kg","qty":0.021666666667,"wastage":2,"consumption":0.0221},{"sr":12,"group":"Potting Material","spec":"Part B","uom":"Kg","qty":0.004333333333,"wastage":2,"consumption":0.00442},{"sr":13,"group":"Aluminium Frame Long","spec":"2278 x 35 x 33mm-6005 T6 or 6063 T5, X- 1086 mm","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":14,"group":"Aluminium Frame Short","spec":"1134 x 35 x 18mm -6005 T6 or 6063 T5","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":15,"group":"Fluxing agent","spec":"Low Solids, No clean Flux","uom":"Ltr","qty":0.026,"wastage":2,"consumption":0.02652},{"sr":16,"group":"Glass Edge sealing Tape","spec":"Edge Sealing Tape 30mm","uom":"Roll","qty":0.004712,"wastage":0.5,"consumption":0.00473556},{"sr":17,"group":"EVA Patch","spec":"Width: 30 mm, Thickness 0.4 mm 40 30","uom":"SQM","qty":0.0036,"wastage":0.5,"consumption":0.003618},{"sr":18,"group":"Cell fixing tape","spec":"Anti UV PET tape 10mm -4134","uom":"Roll","qty":0.006363,"wastage":1,"consumption":0.00642663},{"sr":19,"group":"Back Label","spec":"Silver Printed 15 x 180 mm","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":20,"group":"Barcode sticker (Inside)","spec":"White 85X10mm UL Solex LOGO Printed","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":21,"group":"Barcode sticker (Back Side)","spec":"White 50X15mm UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":22,"group":"Barcode sticker (Frame)","spec":"White 50X10mm Chromo Non UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":23,"group":"RFID tag (if required)","spec":"RFID UID TAG UHF UL/UV HPC","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":24,"group":"Wooden Pallet","spec":"31 in 1 2300X1125X132mm (Pinewood)","uom":"Nos","qty":0.032258064516,"wastage":1,"consumption":0.032580645161},{"sr":25,"group":"Corrugated Box 5 PLY With Cover","spec":"5 Ply 31in1 2282X1115X1140mm","uom":"Nos","qty":0.032258064516,"wastage":1,"consumption":0.032580645161},{"sr":26,"group":"Retainer Strip","spec":"3Ply Retainer Strip  31in1 1261.5 x 36.5mm","uom":"Nos","qty":0.064516129032,"wastage":1,"consumption":0.065161290323},{"sr":27,"group":"Corrugated Corner","spec":"Corrugated Corner 35X18mm","uom":"Nos","qty":2.064516129032,"wastage":1,"consumption":2.085161290323},{"sr":28,"group":"Plastic Corner","spec":"Plastic (35mm x 35mm)","uom":"Nos","qty":0.645161290323,"wastage":1,"consumption":0.651612903226},{"sr":29,"group":"Edge Board","spec":"Corrugated Edge Board 45X45X3 1045mm","uom":"Nos","qty":0.129032258065,"wastage":1,"consumption":0.130322580645},{"sr":30,"group":"PET Strap","spec":"16 x 0.69 mm","uom":"Kg","qty":0.055,"wastage":1,"consumption":0.05555},{"sr":31,"group":"Plastic Stretch film","spec":"23 micron (600mm width)","uom":"Kg","qty":0.011806451613,"wastage":1,"consumption":0.011924516129},{"sr":32,"group":"Packing List","spec":"A4 Sticker Paper","uom":"Nos","qty":0.064516129032,"wastage":1,"consumption":0.065161290323},{"sr":33,"group":"Current Grading Sticker","spec":"I1, I2, I3, I4, I5, I6","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":34,"group":"Thermal Ribbon Roll for Barcode","spec":"Thermal Ribbon 65X300 RIBBON","uom":"Roll","qty":0.000096666667,"wastage":1,"consumption":0.000097633333},{"sr":35,"group":"Thermal Ribbon Roll for back Label","spec":"Thermal Ribbon 104mm X 300 Mtr","uom":"Roll","qty":0.00004,"wastage":1,"consumption":0.0000404}]},{"key":"g12r","name":"G12R Topcon","rows":[{"sr":1,"group":"Solar Cell","spec":"TopCon Crystalline 182.2 x 210 mm, G12R- 16 BB","uom":"Nos","qty":66,"wastage":1.5,"consumption":66.99},{"sr":2,"group":"Solar Glass","spec":"Low Iron Semi tempered ARC glass 2376x1128x2 mm","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":3,"group":"Solar Glass","spec":"Low Iron Semi tempered ARC glass 2376x1128x2 mm With 3 Hole (Dia 12 mm) & White Pattern","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":4,"group":"EPE Front side","spec":"Encapsulant 480 GSM 2381 1126","uom":"SQM","qty":2.681006,"wastage":0.5,"consumption":2.69441103},{"sr":5,"group":"EPE Back Side","spec":"Encapsulant 480 GSM 2381 1126","uom":"SQM","qty":2.681006,"wastage":0.5,"consumption":2.69441103},{"sr":6,"group":"Cell Connector- Ribbon","spec":"Sn/Pb- 60/40 Diameter (0.26mm)","uom":"Kg","qty":0.201,"wastage":1.5,"consumption":0.204015},{"sr":7,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 6mm x 0.35mm","uom":"Kg","qty":0.0209,"wastage":0.5,"consumption":0.0210045},{"sr":8,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 4mm x 0.35mm","uom":"Kg","qty":0.0245,"wastage":0.5,"consumption":0.0246225},{"sr":9,"group":"Junction box","spec":"3-Split JB, IP68, 1500V, 30A diode, Cable 1×4mm²_ 0.4Mtr","uom":"Set","qty":1,"wastage":0.2,"consumption":1.002},{"sr":10,"group":"RTV (Junction Box+Frame)","spec":"White RTV","uom":"Kg","qty":0.41,"wastage":1,"consumption":0.4141},{"sr":11,"group":"Potting Material","spec":"Part A","uom":"Kg","qty":0.021666666667,"wastage":2,"consumption":0.0221},{"sr":12,"group":"Potting Material","spec":"Part B","uom":"Kg","qty":0.004333333333,"wastage":2,"consumption":0.00442},{"sr":13,"group":"Aluminium Frame Long","spec":"2382 x 30 x 30mm-6005-T6, X Pitch - 1093mm","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":14,"group":"Aluminium Frame Short","spec":"1134 x 30 x 15mm-6005-T6","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":15,"group":"Fluxing agent","spec":"Low Solids, No clean Flux","uom":"Ltr","qty":0.026,"wastage":2,"consumption":0.02652},{"sr":16,"group":"Glass Edge sealing Tape","spec":"Edge Sealing Tape 30mm","uom":"Roll","qty":0.004712,"wastage":0.5,"consumption":0.00473556},{"sr":17,"group":"EVA Patch","spec":"Width: 30 mm, Thickness 0.4 mm 40 30","uom":"SQM","qty":0.0036,"wastage":0.5,"consumption":0.003618},{"sr":18,"group":"Cell fixing tape","spec":"Anti UV PET tape 10mm -4134","uom":"Roll","qty":0.006363,"wastage":1,"consumption":0.00642663},{"sr":19,"group":"Back Label","spec":"Silver Printed 15 x 180 mm","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":20,"group":"Barcode sticker (Inside)","spec":"White 85X10mm UL Solex LOGO Printed","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":21,"group":"Barcode sticker (Back Side)","spec":"White 50X15mm UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":22,"group":"Barcode sticker (Frame)","spec":"White 50X10mm Chromo Non UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":23,"group":"RFID tag (if required)","spec":"RFID UID TAG UHF UL/UV HPC","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":24,"group":"Wooden Pallet","spec":"36 in 1 2398X1120X132mm (Pinewood)","uom":"Nos","qty":0.027777777778,"wastage":1,"consumption":0.028055555556},{"sr":25,"group":"Corrugated Box 5 PLY With Cover","spec":"5 Ply 36in1 2390X1110X1140mm Solex Printed","uom":"Nos","qty":0.027777777778,"wastage":1,"consumption":0.028055555556},{"sr":26,"group":"Retainer Strip","spec":"3Ply Retainer Strip 36in1 1264 x 31.5mm","uom":"Nos","qty":0.055555555556,"wastage":1,"consumption":0.056111111111},{"sr":27,"group":"Corrugated Corner","spec":"Corrugated Corner 30X15mm","uom":"Nos","qty":2.111111111111,"wastage":1,"consumption":2.132222222222},{"sr":28,"group":"Plastic Corner","spec":"Plastic (35mm x 35mm)","uom":"Nos","qty":0.555555555556,"wastage":1,"consumption":0.561111111111},{"sr":29,"group":"Edge Board","spec":"Corrugated Edge Board 45X45X3 1045mm","uom":"Nos","qty":0.111111111111,"wastage":1,"consumption":0.112222222222},{"sr":30,"group":"PET Strap","spec":"16 x 0.69 mm","uom":"Kg","qty":0.055,"wastage":1,"consumption":0.05555},{"sr":31,"group":"Plastic Stretch film","spec":"23 micron (600mm width)","uom":"Kg","qty":0.010222222222,"wastage":1,"consumption":0.010324444444},{"sr":32,"group":"Packing List","spec":"A4 Sticker Paper","uom":"Nos","qty":0.055555555556,"wastage":1,"consumption":0.056111111111},{"sr":33,"group":"Current Grading Sticker","spec":"I1, I2, I3, I4, I5, I6","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":34,"group":"Thermal Ribbon Roll for Barcode","spec":"Thermal Ribbon 65X300 RIBBON","uom":"Roll","qty":0.000096666667,"wastage":1,"consumption":0.000097633333},{"sr":35,"group":"Thermal Ribbon Roll for back Label","spec":"Thermal Ribbon 104mm X 300 Mtr","uom":"Roll","qty":0.00004,"wastage":1,"consumption":0.0000404}]},{"key":"m10","name":"M10 Mono PERC","rows":[{"sr":1,"group":"Solar Cell","spec":"Mono PERC Crystalline 182 x 182 mm","uom":"Nos","qty":72,"wastage":1.5,"consumption":73.08},{"sr":2,"group":"Solar Glass","spec":"Low Iron tempered ARC glass 2272x1128x3.2mm","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":3,"group":"EVA Front","spec":"Encapsulant 0.65mm thickness, mm 2277 1120","uom":"SQM","qty":2.55024,"wastage":0.5,"consumption":2.5629912},{"sr":4,"group":"EVA Back","spec":"Encapsulant 0.55mm thickness, mm 2277 1120","uom":"SQM","qty":2.55024,"wastage":0.5,"consumption":2.5629912},{"sr":5,"group":"Back sheet","spec":"0.365mm thickness,1500V, mm 2280 1133","uom":"SQM","qty":2.58324,"wastage":0.9,"consumption":2.60648916},{"sr":6,"group":"Cell Connector- Ribbon","spec":"Sn/Pb- 60/40 Diameter (0.32)","uom":"Kg","qty":0.18,"wastage":1.5,"consumption":0.1827},{"sr":7,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 6mm x 0.35mm","uom":"Kg","qty":0.0205,"wastage":0.5,"consumption":0.0206025},{"sr":8,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 4mm x 0.35mm","uom":"Kg","qty":0.0245,"wastage":0.5,"consumption":0.0246225},{"sr":9,"group":"Junction box","spec":"3-Split JB, IP68, 1500V, 25A diode, Cable 1×4mm²_ 0.4Mtr","uom":"Set","qty":1,"wastage":0.2,"consumption":1.002},{"sr":10,"group":"RTV (Junction Box+Frame)","spec":"White RTV","uom":"Kg","qty":0.341,"wastage":1,"consumption":0.34441},{"sr":11,"group":"Potting Material","spec":"Part A","uom":"Kg","qty":0.020416666667,"wastage":2,"consumption":0.020825},{"sr":12,"group":"Potting Material","spec":"Part B","uom":"Kg","qty":0.004083333333,"wastage":2,"consumption":0.004165},{"sr":13,"group":"Aluminium Frame Long","spec":"2278 x 35 x 33mm-6005 T6, X- 1086 mm","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":14,"group":"Aluminium Frame Short","spec":"1134 x 35 x 18mm -6005 T6","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":15,"group":"Fluxing agent","spec":"Low Solids, No clean Flux","uom":"Ltr","qty":0.026,"wastage":2,"consumption":0.02652},{"sr":16,"group":"Cell fixing tape","spec":"Anti UV PET tape 10mm -4134","uom":"Roll","qty":0.006363,"wastage":1,"consumption":0.00642663},{"sr":17,"group":"Back Label","spec":"White Printed 100 x 100 mm, Silver Plain 150X20mm","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":18,"group":"Barcode sticker (Inside)","spec":"White 85X10mm UL Solex LOGO Printed","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":19,"group":"Barcode sticker (Back Side)","spec":"White 50X15mm UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":20,"group":"Barcode sticker (Frame)","spec":"White 50X10mm Chromo Non UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":21,"group":"RFID tag (if required)","spec":"RFID UID TAG UHF UL/UV HPC","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":22,"group":"Solex Brand Sticker","spec":"290 x 100 mm","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":23,"group":"Wooden Pallet","spec":"Jungle Wooden Pallet 31 in 1 2300X1125X132mm","uom":"Nos","qty":0.032258064516,"wastage":1,"consumption":0.032580645161},{"sr":24,"group":"Corrugated Box 5 PLY With Cover","spec":"5 Ply 31in1 2282X1115X1140mm","uom":"Nos","qty":0.032258064516,"wastage":1,"consumption":0.032580645161},{"sr":25,"group":"Retainer Strip","spec":"3Ply Retainer Strip  31in1 1261.5 x 36.5mm","uom":"Nos","qty":0.064516129032,"wastage":1,"consumption":0.065161290323},{"sr":26,"group":"Corrugated Corner","spec":"Corrugated Corner 35X18mm","uom":"Nos","qty":2.064516129032,"wastage":1,"consumption":2.085161290323},{"sr":27,"group":"Plastic Corner","spec":"Plastic (35mm x 35mm)","uom":"Nos","qty":0.645161290323,"wastage":1,"consumption":0.651612903226},{"sr":28,"group":"Edge Board","spec":"Corrugated Edge Board 45X45X3 1045mm","uom":"Nos","qty":0.129032258065,"wastage":1,"consumption":0.130322580645},{"sr":29,"group":"PET Strap","spec":"16 x 0.69 mm","uom":"Kg","qty":0.055,"wastage":1,"consumption":0.05555},{"sr":30,"group":"Plastic Stretch film","spec":"23 micron (600mm width)","uom":"Kg","qty":0.011612903226,"wastage":1,"consumption":0.011729032258},{"sr":31,"group":"Packing List","spec":"A4 Sticker Paper","uom":"Nos","qty":0.064516129032,"wastage":1,"consumption":0.065161290323},{"sr":32,"group":"IPA","spec":"","uom":"Ltr","qty":0.01,"wastage":0.5,"consumption":0.01005},{"sr":33,"group":"Current Grading Sticker","spec":"I1, I2, I3, I4, I5, I6","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":34,"group":"Cotton Cloth","spec":"","uom":"Kg","qty":0.003,"wastage":1,"consumption":0.00303},{"sr":35,"group":"Thermal Ribbon Roll for Barcode","spec":"Thermal Ribbon 65X300 RIBBON","uom":"Roll","qty":0.000083333333,"wastage":1,"consumption":0.000084166667},{"sr":36,"group":"Thermal Ribbon Roll for back Label","spec":"Thermal Ribbon 104mm X 300 Mtr","uom":"Roll","qty":0.00038,"wastage":1,"consumption":0.0003838}]}];
+const baseModules = [{"key":"m10r","name":"M10R Topcon","rows":[{"sr":1,"group":"Solar Cell","spec":"TopCon Crystalline 182.2 x 183.75 mm, M10R- 16 BB","uom":"Nos","qty":72,"wastage":1.5,"consumption":73.08},{"sr":2,"group":"Solar Glass","spec":"Low Iron Semi tempered ARC glass 2272x1128x2 mm","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":3,"group":"Solar Glass","spec":"Low Iron Semi tempered ARC glass 2272x1128x2 mm With 3 Hole (Dia 12 mm) & White Pattern","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":4,"group":"EPE Front side","spec":"Encapsulant 480 GSM 2277 1126","uom":"SQM","qty":2.563902,"wastage":0.5,"consumption":2.57672151},{"sr":5,"group":"EPE Back Side","spec":"Encapsulant 480 GSM 2277 1126","uom":"SQM","qty":2.563902,"wastage":0.5,"consumption":2.57672151},{"sr":6,"group":"Cell Connector- Ribbon","spec":"Sn/Pb- 60/40 or 63/37 Diameter (0.26mm)","uom":"Kg","qty":0.201,"wastage":1.5,"consumption":0.204015},{"sr":7,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 or 63/37 6mm x 0.35mm","uom":"Kg","qty":0.0205,"wastage":0.5,"consumption":0.0206025},{"sr":8,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 or 63/37 4mm x 0.35mm","uom":"Kg","qty":0.0245,"wastage":0.5,"consumption":0.0246225},{"sr":9,"group":"Junction box","spec":"3-Split JB, IP68, 1500V, 30A diode, Cable 1×4mm²_ 0.4Mtr","uom":"Set","qty":1,"wastage":0.2,"consumption":1.002},{"sr":10,"group":"RTV (Junction Box+Frame)","spec":"White RTV","uom":"Kg","qty":0.341,"wastage":1,"consumption":0.34441},{"sr":11,"group":"Potting Material","spec":"Part A","uom":"Kg","qty":0.021666666667,"wastage":2,"consumption":0.0221},{"sr":12,"group":"Potting Material","spec":"Part B","uom":"Kg","qty":0.004333333333,"wastage":2,"consumption":0.00442},{"sr":13,"group":"Aluminium Frame Long","spec":"2278 x 35 x 33mm-6005 T6 or 6063 T5, X- 1086 mm","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":14,"group":"Aluminium Frame Short","spec":"1134 x 35 x 18mm -6005 T6 or 6063 T5","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":15,"group":"Fluxing agent","spec":"Low Solids, No clean Flux","uom":"Ltr","qty":0.026,"wastage":2,"consumption":0.02652},{"sr":16,"group":"Glass Edge sealing Tape","spec":"Edge Sealing Tape 30mm","uom":"Roll","qty":0.004712,"wastage":0.5,"consumption":0.00473556},{"sr":17,"group":"EVA Patch","spec":"Width: 30 mm, Thickness 0.4 mm 40 30","uom":"SQM","qty":0.0036,"wastage":0.5,"consumption":0.003618},{"sr":18,"group":"Cell fixing tape","spec":"Anti UV PET tape 10mm -4134","uom":"Roll","qty":0.006363,"wastage":1,"consumption":0.00642663},{"sr":19,"group":"Back Label","spec":"Silver Printed 15 x 180 mm","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":20,"group":"Barcode sticker (Inside)","spec":"White 85X10mm UL Solex LOGO Printed","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":21,"group":"Barcode sticker (Back Side)","spec":"White 50X15mm UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":22,"group":"Barcode sticker (Frame)","spec":"White 50X10mm Chromo Non UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":23,"group":"RFID tag (if required)","spec":"RFID UID TAG UHF UL/UV HPC","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":24,"group":"Wooden Pallet","spec":"31 in 1 2300X1125X132mm (Pinewood)","uom":"Nos","qty":0.032258064516,"wastage":1,"consumption":0.032580645161},{"sr":25,"group":"Corrugated Box 5 PLY With Cover","spec":"5 Ply 31in1 2282X1115X1140mm","uom":"Nos","qty":0.032258064516,"wastage":1,"consumption":0.032580645161},{"sr":26,"group":"Retainer Strip","spec":"3Ply Retainer Strip  31in1 1261.5 x 36.5mm","uom":"Nos","qty":0.064516129032,"wastage":1,"consumption":0.065161290323},{"sr":27,"group":"Corrugated Corner","spec":"Corrugated Corner 35X18mm","uom":"Nos","qty":2.064516129032,"wastage":1,"consumption":2.085161290323},{"sr":28,"group":"Plastic Corner","spec":"Plastic (35mm x 35mm)","uom":"Nos","qty":0.645161290323,"wastage":1,"consumption":0.651612903226},{"sr":29,"group":"Edge Board","spec":"Corrugated Edge Board 45X45X3 1045mm","uom":"Nos","qty":0.129032258065,"wastage":1,"consumption":0.130322580645},{"sr":30,"group":"PET Strap","spec":"16 x 0.69 mm","uom":"Kg","qty":0.055,"wastage":1,"consumption":0.05555},{"sr":31,"group":"Plastic Stretch film","spec":"23 micron (600mm width)","uom":"Kg","qty":0.011806451613,"wastage":1,"consumption":0.011924516129},{"sr":32,"group":"Packing List","spec":"A4 Sticker Paper","uom":"Nos","qty":0.064516129032,"wastage":1,"consumption":0.065161290323},{"sr":33,"group":"Current Grading Sticker","spec":"I1, I2, I3, I4, I5, I6","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":34,"group":"Thermal Ribbon Roll for Barcode","spec":"Thermal Ribbon 65X300 RIBBON","uom":"Roll","qty":0.000096666667,"wastage":1,"consumption":0.000097633333},{"sr":35,"group":"Thermal Ribbon Roll for back Label","spec":"Thermal Ribbon 104mm X 300 Mtr","uom":"Roll","qty":0.00004,"wastage":1,"consumption":0.0000404}]},{"key":"g12r","name":"G12R Topcon","rows":[{"sr":1,"group":"Solar Cell","spec":"TopCon Crystalline 182.2 x 210 mm, G12R- 16 BB","uom":"Nos","qty":66,"wastage":1.5,"consumption":66.99},{"sr":2,"group":"Solar Glass","spec":"Low Iron Semi tempered ARC glass 2376x1128x2 mm","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":3,"group":"Solar Glass","spec":"Low Iron Semi tempered Non ARC glass 2376x1128x2 mm With 3 Hole (Dia 12 mm) & White Pattern","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":4,"group":"Encapsulant Front side","spec":"Encapsulant 440 GSM 2381 1126","uom":"SQM","qty":2.681006,"wastage":0.5,"consumption":2.69441103},{"sr":5,"group":"Encapsulant Back Side","spec":"Encapsulant 440 GSM 2381 1126","uom":"SQM","qty":2.681006,"wastage":0.5,"consumption":2.69441103},{"sr":6,"group":"Encapsulant Patch Top and Bottom Side","spec":"Encapsulant 440 GSM 30 1126","uom":"SQM","qty":0.06756,"wastage":0.5,"consumption":0.0678978},{"sr":7,"group":"Encapsulant Patch For JB Hole Seal","spec":"Encapsulant 440 GSM 40 35","uom":"SQM","qty":0.0042,"wastage":0.5,"consumption":0.004221},{"sr":8,"group":"Cell Connector- Ribbon","spec":"Sn/Pb- 60/40 Diameter (0.26mm)","uom":"Kg","qty":0.215,"wastage":1.5,"consumption":0.218225},{"sr":9,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 6mm x 0.35mm","uom":"Kg","qty":0.0209,"wastage":0.5,"consumption":0.0210045},{"sr":10,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 4mm x 0.35mm","uom":"Kg","qty":0.0245,"wastage":0.5,"consumption":0.0246225},{"sr":11,"group":"Junction box","spec":"3-Split JB, IP68, 1500V, 30A diode, Cable 1×4mm²_ 0.4Mtr","uom":"Set","qty":1,"wastage":0.2,"consumption":1.002},{"sr":12,"group":"RTV (Junction Box+Frame)","spec":"White RTV","uom":"Kg","qty":0.425,"wastage":1,"consumption":0.42925},{"sr":13,"group":"Potting Material","spec":"Part A","uom":"Kg","qty":0.021666666667,"wastage":2,"consumption":0.0221},{"sr":14,"group":"Potting Material","spec":"Part B","uom":"Kg","qty":0.004333333333,"wastage":2,"consumption":0.00442},{"sr":15,"group":"Aluminium Frame Long","spec":"2382 x 30 x 30mm-6005-T6, X Pitch - 1093mm","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":16,"group":"Aluminium Frame Short","spec":"1134 x 30 x 15mm-6005-T6","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":17,"group":"Fluxing agent","spec":"Low Solids, No clean Flux","uom":"Ltr","qty":0.024,"wastage":2,"consumption":0.02448},{"sr":18,"group":"Glass Edge sealing Tape","spec":"Edge Sealing Tape 30mm","uom":"Roll","qty":0.004712,"wastage":0.5,"consumption":0.00473556},{"sr":19,"group":"Cell fixing tape","spec":"Anti UV PET tape 10mm -TESA - 4134, Ajit A-256 SP","uom":"Mtr","qty":0.34,"wastage":1,"consumption":0.3434},{"sr":20,"group":"Back Label","spec":"Silver Printed 15 x 180 mm","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":21,"group":"Barcode sticker (Inside)","spec":"White 85X10mm UL Solex LOGO Printed","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":22,"group":"Barcode sticker (Back Side)","spec":"White 50X15mm UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":23,"group":"Barcode sticker (Frame)","spec":"White 50X10mm Chromo Non UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":24,"group":"RFID tag (if required)","spec":"RFID UID TAG UHF UL/UV HPC","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":25,"group":"Wooden Pallet","spec":"36 in 1 2398X1120X132mm (Pinewood)","uom":"Nos","qty":0.027777777778,"wastage":1,"consumption":0.028055555556},{"sr":26,"group":"Corrugated Box 5 PLY With Cover","spec":"5 Ply 36in1 2390X1110X1140mm Solex Printed","uom":"Nos","qty":0.027777777778,"wastage":1,"consumption":0.028055555556},{"sr":27,"group":"Retainer Strip","spec":"3Ply Retainer Strip 36in1 1264 x 31.5mm","uom":"Nos","qty":0.055555555556,"wastage":1,"consumption":0.056111111111},{"sr":28,"group":"Corrugated Corner","spec":"Corrugated Corner 30X15mm","uom":"Nos","qty":2.111111111111,"wastage":1,"consumption":2.132222222222},{"sr":29,"group":"Plastic Corner","spec":"Plastic (35mm x 35mm)","uom":"Nos","qty":0.555555555556,"wastage":1,"consumption":0.561111111111},{"sr":30,"group":"Edge Board","spec":"Corrugated Edge Board 45X45X3 1045mm","uom":"Nos","qty":0.111111111111,"wastage":1,"consumption":0.112222222222},{"sr":31,"group":"PET Strap","spec":"16 x 0.69 mm","uom":"Kg","qty":0.060138888889,"wastage":1,"consumption":0.060740277778},{"sr":32,"group":"Plastic Stretch film","spec":"23 micron (600mm width)","uom":"Kg","qty":0.010222222222,"wastage":1,"consumption":0.010324444444},{"sr":33,"group":"Packing List","spec":"A4 Sticker Paper","uom":"Nos","qty":0.055555555556,"wastage":1,"consumption":0.056111111111},{"sr":34,"group":"Current Grading Sticker","spec":"I1, I2, I3, I4, I5, I6","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":35,"group":"Thermal Ribbon Roll for Barcode","spec":"Thermal Ribbon 65X300 RIBBON","uom":"Roll","qty":0.000096666667,"wastage":1,"consumption":0.000097633333},{"sr":36,"group":"Thermal Ribbon Roll for back Label","spec":"Thermal Ribbon 104mm X 300 Mtr","uom":"Roll","qty":0.00004,"wastage":1,"consumption":0.0000404}]},{"key":"m10","name":"M10 Mono PERC","rows":[{"sr":1,"group":"Solar Cell","spec":"Mono PERC Crystalline 182 x 182 mm","uom":"Nos","qty":72,"wastage":1.5,"consumption":73.08},{"sr":2,"group":"Solar Glass","spec":"Low Iron tempered ARC glass 2272x1128x3.2mm","uom":"Nos","qty":1,"wastage":0.2,"consumption":1.002},{"sr":3,"group":"EVA Front","spec":"Encapsulant 0.65mm thickness, mm 2277 1120","uom":"SQM","qty":2.55024,"wastage":0.5,"consumption":2.5629912},{"sr":4,"group":"EVA Back","spec":"Encapsulant 0.55mm thickness, mm 2277 1120","uom":"SQM","qty":2.55024,"wastage":0.5,"consumption":2.5629912},{"sr":5,"group":"Back sheet","spec":"0.365mm thickness,1500V, mm 2280 1133","uom":"SQM","qty":2.58324,"wastage":0.9,"consumption":2.60648916},{"sr":6,"group":"Cell Connector- Ribbon","spec":"Sn/Pb- 60/40 Diameter (0.32)","uom":"Kg","qty":0.18,"wastage":1.5,"consumption":0.1827},{"sr":7,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 6mm x 0.35mm","uom":"Kg","qty":0.0205,"wastage":0.5,"consumption":0.0206025},{"sr":8,"group":"String Connector- Busbar","spec":"Sn/Pb- 60/40 4mm x 0.35mm","uom":"Kg","qty":0.0245,"wastage":0.5,"consumption":0.0246225},{"sr":9,"group":"Junction box","spec":"3-Split JB, IP68, 1500V, 25A diode, Cable 1×4mm²_ 0.4Mtr","uom":"Set","qty":1,"wastage":0.2,"consumption":1.002},{"sr":10,"group":"RTV (Junction Box+Frame)","spec":"White RTV","uom":"Kg","qty":0.341,"wastage":1,"consumption":0.34441},{"sr":11,"group":"Potting Material","spec":"Part A","uom":"Kg","qty":0.020416666667,"wastage":2,"consumption":0.020825},{"sr":12,"group":"Potting Material","spec":"Part B","uom":"Kg","qty":0.004083333333,"wastage":2,"consumption":0.004165},{"sr":13,"group":"Aluminium Frame Long","spec":"2278 x 35 x 33mm-6005 T6, X- 1086 mm","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":14,"group":"Aluminium Frame Short","spec":"1134 x 35 x 18mm -6005 T6","uom":"Pcs","qty":2,"wastage":0.5,"consumption":2.01},{"sr":15,"group":"Fluxing agent","spec":"Low Solids, No clean Flux","uom":"Ltr","qty":0.026,"wastage":2,"consumption":0.02652},{"sr":16,"group":"Cell fixing tape","spec":"Anti UV PET tape 10mm -4134","uom":"Roll","qty":0.006363,"wastage":1,"consumption":0.00642663},{"sr":17,"group":"Back Label","spec":"White Printed 100 x 100 mm, Silver Plain 150X20mm","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":18,"group":"Barcode sticker (Inside)","spec":"White 85X10mm UL Solex LOGO Printed","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":19,"group":"Barcode sticker (Back Side)","spec":"White 50X15mm UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":20,"group":"Barcode sticker (Frame)","spec":"White 50X10mm Chromo Non UL","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":21,"group":"RFID tag (if required)","spec":"RFID UID TAG UHF UL/UV HPC","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":22,"group":"Solex Brand Sticker","spec":"290 x 100 mm","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":23,"group":"Wooden Pallet","spec":"Jungle Wooden Pallet 31 in 1 2300X1125X132mm","uom":"Nos","qty":0.032258064516,"wastage":1,"consumption":0.032580645161},{"sr":24,"group":"Corrugated Box 5 PLY With Cover","spec":"5 Ply 31in1 2282X1115X1140mm","uom":"Nos","qty":0.032258064516,"wastage":1,"consumption":0.032580645161},{"sr":25,"group":"Retainer Strip","spec":"3Ply Retainer Strip  31in1 1261.5 x 36.5mm","uom":"Nos","qty":0.064516129032,"wastage":1,"consumption":0.065161290323},{"sr":26,"group":"Corrugated Corner","spec":"Corrugated Corner 35X18mm","uom":"Nos","qty":2.064516129032,"wastage":1,"consumption":2.085161290323},{"sr":27,"group":"Plastic Corner","spec":"Plastic (35mm x 35mm)","uom":"Nos","qty":0.645161290323,"wastage":1,"consumption":0.651612903226},{"sr":28,"group":"Edge Board","spec":"Corrugated Edge Board 45X45X3 1045mm","uom":"Nos","qty":0.129032258065,"wastage":1,"consumption":0.130322580645},{"sr":29,"group":"PET Strap","spec":"16 x 0.69 mm","uom":"Kg","qty":0.055,"wastage":1,"consumption":0.05555},{"sr":30,"group":"Plastic Stretch film","spec":"23 micron (600mm width)","uom":"Kg","qty":0.011612903226,"wastage":1,"consumption":0.011729032258},{"sr":31,"group":"Packing List","spec":"A4 Sticker Paper","uom":"Nos","qty":0.064516129032,"wastage":1,"consumption":0.065161290323},{"sr":32,"group":"IPA","spec":"","uom":"Ltr","qty":0.01,"wastage":0.5,"consumption":0.01005},{"sr":33,"group":"Current Grading Sticker","spec":"I1, I2, I3, I4, I5, I6","uom":"Nos","qty":1,"wastage":1,"consumption":1.01},{"sr":34,"group":"Cotton Cloth","spec":"","uom":"Kg","qty":0.003,"wastage":1,"consumption":0.00303},{"sr":35,"group":"Thermal Ribbon Roll for Barcode","spec":"Thermal Ribbon 65X300 RIBBON","uom":"Roll","qty":0.000083333333,"wastage":1,"consumption":0.000084166667},{"sr":36,"group":"Thermal Ribbon Roll for back Label","spec":"Thermal Ribbon 104mm X 300 Mtr","uom":"Roll","qty":0.00038,"wastage":1,"consumption":0.0003838}]}];
 
-const _BASE_VERSION = 1784600000000;
+const _BASE_VERSION = 1796515200000;
 
 // ── STATE ─────────────────────────────────────────────────────────────────
-const saved = JSON.parse(localStorage.getItem("rmConsv2") || "{}");
-// If admin pushed new baseModules, discard user's cached modules so they pick up the update
-if (saved._baseVersion !== undefined && saved._baseVersion !== _BASE_VERSION) { delete saved.modules; }
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem("rmConsv2") || "{}") || {}; } catch (e) { console.warn('rmConsv2 was corrupt — starting fresh', e); saved = {}; }
+// If admin pushed new baseModules, discard user's cached modules so they pick up the update.
+// Per-row settings are keyed "moduleKey:rowIndex", so when rows are added/removed/reordered
+// they are moved to the row with the same material (group + spec) instead of shifting onto the wrong row.
+if (saved._baseVersion !== undefined && saved._baseVersion !== _BASE_VERSION) {
+  (function migrateRowKeys(oldMods) {
+    if (!Array.isArray(oldMods)) return;
+    const idxMap = {};
+    oldMods.forEach(function (om) {
+      const nm = baseModules.find(function (b) { return b.key === om.key; });
+      if (!nm || !Array.isArray(om.rows)) return;
+      const norm = function (s) { return String(s == null ? '' : s).trim().toLowerCase(); };
+      om.rows.forEach(function (or, oi) {
+        let ni = nm.rows.findIndex(function (r) { return norm(r.group) === norm(or.group) && norm(r.spec) === norm(or.spec); });
+        if (ni < 0) {
+          // Same group, and the group occurs exactly once in both versions → same material with an updated spec
+          const oldSame = om.rows.filter(function (r) { return norm(r.group) === norm(or.group); }).length;
+          const newIdx = nm.rows.map(function (r, i) { return norm(r.group) === norm(or.group) ? i : -1; }).filter(function (i) { return i >= 0; });
+          if (oldSame === 1 && newIdx.length === 1) ni = newIdx[0];
+        }
+        idxMap[om.key + ':' + oi] = ni >= 0 ? om.key + ':' + ni : null;
+      });
+    });
+    ['rowOverrides', 'rowGeneration', 'rowPricing'].forEach(function (name) {
+      const src = saved[name];
+      if (!src || typeof src !== 'object') return;
+      const out = {};
+      Object.keys(src).forEach(function (k) {
+        if (!(k in idxMap)) { out[k] = src[k]; return; }   // module not in baseModules (user-added) → keep as is
+        if (idxMap[k]) out[idxMap[k]] = src[k];             // moved to the matching row; unmatched rows are dropped
+      });
+      saved[name] = out;
+    });
+  })(saved.modules);
+  // Keep module types the user added themselves (not part of the deployed baseModules)
+  const extra = Array.isArray(saved.modules) ? saved.modules.filter(function (m) { return m && !baseModules.some(function (b) { return b.key === m.key; }); }) : [];
+  delete saved.modules;
+  if (extra.length) saved.modules = JSON.parse(JSON.stringify(baseModules)).concat(extra);
+}
 const modules = JSON.parse(JSON.stringify(saved.modules || baseModules));
 const moduleQty = saved.moduleQty || Object.fromEntries(baseModules.map(m => [m.key, 0]));
 const moduleWp  = saved.moduleWp  || Object.fromEntries(baseModules.map(m => [m.key, 0]));
@@ -4479,12 +4603,13 @@ const _filterState = {}; // { tbodyId: { colIndex: Set([selectedValues]) } }
 let _openPanel = null;
 
 function _extractCellText(cell) {
-  const inp = cell.querySelector('input');
+  // ignore the row-select checkbox the table toolbar injects (its value is "on")
+  const inp = Array.from(cell.querySelectorAll('input')).find(i => i.type !== 'checkbox' && !i.closest('.tbl-row-sel,.tbl-sel-hdr'));
   if (inp) return (inp.value || inp.placeholder || '').trim();
   const sel = cell.querySelector('select');
   if (sel) return (sel.options[sel.selectedIndex]?.text || '').trim();
   const clone = cell.cloneNode(true);
-  clone.querySelectorAll('button,.row-actions,.row-btn,.cell-del,.gen-reset,.reset-btn').forEach(b => b.remove());
+  clone.querySelectorAll('button,.tbl-row-sel,.tbl-sel-hdr,.tbl-drag-handle,.row-actions,.row-btn,.cell-del,.gen-reset,.reset-btn').forEach(b => b.remove());
   return (clone.textContent || '').trim().replace(/\s+/g, ' ');
 }
 
@@ -5072,10 +5197,24 @@ window.tblDeleteRow = function(tbodyId, btn) {
 window.tblDeleteSelected = function(tbodyId) {
   const rows = _getSelectedRows(tbodyId);
   if (!rows.length) return;
+  // The consumption (BOM) table is redrawn from modules[] — removing only the <tr> came back on the next
+  // edit. Delete the real BOM rows instead (bottom-up so indexes stay valid), via the normal recycle bin.
+  if (tbodyId === 'resultBody') {
+    const targets = rows.map(tr => {
+      const inp = tr.querySelector('[data-edit]');
+      if (!inp) return null;
+      const parts = inp.dataset.edit.split(':');
+      return { mk: parts[0], ri: Number(parts[1]) };
+    }).filter(Boolean).sort((a, b) => a.mk === b.mk ? b.ri - a.ri : (a.mk < b.mk ? -1 : 1));
+    if (!targets.length) return;
+    if (!confirm('Delete ' + targets.length + ' BOM row' + (targets.length > 1 ? 's' : '') + '? They go to the Recycle Bin and can be restored.')) return;
+    targets.forEach(t => { pendingDelete = { moduleKey: t.mk, rowIndex: t.ri }; confirmDelete(); });
+    return;
+  }
   const label = rows.length + ' selected row' + (rows.length > 1 ? 's' : '');
   _pendingDeleteInfo = { tbodyId, rows, label, isBulk: true };
   document.getElementById('tblConfirmMsg').innerHTML =
-    '<strong>Delete ' + label + '?</strong><br>They will be moved to the recycle bin.';
+    '<strong>Delete ' + escHtml(label) + '?</strong><br>They will be moved to the recycle bin.';
   document.getElementById('tblConfirmOverlay').classList.add('open');
 };
 
@@ -5396,7 +5535,8 @@ function enhanceTable(tbodyId) {
   }
   _applyColVisibility(tbodyId);
   _showHiddenBar(tbodyId);
-  _initRowDrag(tbodyId);
+  // BOM rows are redrawn from modules[] on every edit, so dragging them would only move the screen copy
+  if (tbodyId !== 'resultBody') _initRowDrag(tbodyId);
 }
 
 // Close column manager on outside click
@@ -5590,7 +5730,7 @@ function renderControls() {
     <div class="module-card">
       <div class="module-card-header">
         <div class="module-dot"></div>
-        <div class="module-card-label">${module.name}</div>
+        <div class="module-card-label">${escHtml(module.name)}</div>
         ${wp > 0 ? `<div class="module-wp-badge">${wp}Wp</div>` : ''}
       </div>
       <div class="module-inputs">
@@ -5624,7 +5764,7 @@ function renderControls() {
       </div>
       ${totalW > 0 ? `<div class="power-pill">
         <span class="power-pill-icon">⚡</span>
-        <span class="power-pill-text">${module.name}</span>
+        <span class="power-pill-text">${escHtml(module.name)}</span>
         <span class="power-pill-val">${pwr.full}</span>
       </div>` : ''}
     </div>`;
@@ -5696,7 +5836,7 @@ function renderWattSummary() {
     const pwr = fmtPower(w);
     return `<div class="watt-card">
       <div class="watt-card-label">⚡ Generation</div>
-      <div class="watt-card-name">${m.name}</div>
+      <div class="watt-card-name">${escHtml(m.name)}</div>
       <div><span class="watt-card-val">${pwr.val}</span><span class="watt-card-unit">${pwr.unit}</span></div>
       <div class="watt-card-sub">${fmt2.format(qty)} modules × ${wp > 0 ? wp+'Wp' : '— Wp'}</div>
     </div>`;
@@ -5730,7 +5870,7 @@ function renderPricingSummary() {
     
     return `<div class="price-card">
       <div class="price-card-label">💰 Per Module Cost</div>
-      <div class="price-card-name">${m.name}</div>
+      <div class="price-card-name">${escHtml(m.name)}</div>
       <div><span class="price-card-val">${modCost > 0 ? '\u20b9 ' + fmt2.format(modCost) : '\u2014'}</span></div>
       ${costPerWp > 0 ? `<div class="price-card-sub"><span class="price-card-sub-label">Price / Wp:</span> \u20b9${costPerWp.toFixed(3)}</div>` : '<div class="price-card-sub"><span class="price-card-sub-label">Price / Wp:</span> \u2014</div>'}
     </div>`;
@@ -5882,7 +6022,7 @@ function renderTable() {
         <div class="price-inline-wrap">
           <input type="number" step="0.001" min="0" data-price-qty="${mk}:${ri}" value="${pQty}" placeholder="1" title="Qty this price is for (default 1)"/>
           <select data-price-uom="${mk}:${ri}">
-            ${pUomOpts.map(u => `<option value="${u}"${u === pUom ? ' selected' : ''}>${u}</option>`).join('')}
+            ${pUomOpts.map(u => `<option value="${escHtml(u)}"${u === pUom ? ' selected' : ''}>${escHtml(u)}</option>`).join('')}
           </select>
         </div>
       </td>
@@ -5927,11 +6067,11 @@ function renderTable() {
     const genDrivenTag = hasGen ? `<span class="override-tag" style="background:#d1fae5;border-color:#6ee7b7;color:#065f46">⚡gen</span>` : "";
 
     return `<tr class="${isCustom ? 'row-overridden' : ''}" style="${hasGen ? 'background-color:#f0fdf4 !important' : ''}">
-      <td><span class="mod-badge">${item.module.name}</span></td>
-      <td class="num" style="color:var(--muted);font-size:11px">${item.row.sr}</td>
-      <td class="group-cell">${item.row.group || ""}</td>
-      <td class="spec">${item.row.spec || ""}</td>
-      <td class="center" style="font-weight:600;color:var(--muted);font-size:11px">${item.row.uom || ""}</td>
+      <td><span class="mod-badge">${escHtml(item.module.name)}</span></td>
+      <td class="num" style="color:var(--muted);font-size:11px">${escHtml(item.row.sr)}</td>
+      <td class="group-cell">${escHtml(item.row.group || "")}</td>
+      <td class="spec">${escHtml(item.row.spec || "")}</td>
+      <td class="center" style="font-weight:600;color:var(--muted);font-size:11px">${escHtml(item.row.uom || "")}</td>
       <td class="edit-cell"><input type="number" step="0.000001" data-edit="${mk}:${ri}:qty" value="${fmtInput(item.row.qty)}"/></td>
       <td class="edit-cell"><input type="number" step="0.0001" data-edit="${mk}:${ri}:wastage" value="${fmtInput(item.row.wastage)}"/></td>
       <td class="edit-cell"><input type="number" step="0.000001" data-edit="${mk}:${ri}:consumption" value="${fmtInput(cons)}"/></td>
@@ -5947,7 +6087,7 @@ function renderTable() {
           <button class="row-btn edit-btn" onclick="openEditModal('${mk}',${ri})" title="Edit row">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
-          <button class="row-btn del-btn" onclick="openDeleteModal('${mk}',${ri},'${(item.row.group||"").replace(/'/g,"\\'")}','${(item.row.spec||"").substring(0,40).replace(/'/g,"\\'")}...')" title="Delete row">
+          <button class="row-btn del-btn" onclick="openDeleteModal('${mk}',${ri})" title="Delete row">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19,6l-1,14a2,2,0,0,1-2,2H8a2,2,0,0,1-2-2L5,6"/><path d="M10,11v6"/><path d="M14,11v6"/><path d="M9,6V4a1,1,0,0,1,1-1h4a1,1,0,0,1,1,1v2"/></svg>
           </button>
         </div>
@@ -6099,6 +6239,10 @@ function renderTable() {
           delete rowOverrides[overKey];
         }
         saveState(); render();
+      } else if (inp.value.trim() === '' || reqVal <= 0) {
+        // Cleared (or 0): drop the override so the row follows Module Qty again
+        const overKey = `${mk}:${ri}`;
+        if (overKey in rowOverrides) { delete rowOverrides[overKey]; saveState(); render(); }
       }
     });
 
@@ -6157,7 +6301,7 @@ function clearGeneration(mk, ri) {
 // ── ADD ROW ──────────────────────────────────────────────────────────
 function openAddRowModal() {
   const sel = document.getElementById('addModuleKey');
-  sel.innerHTML = modules.map(m => `<option value="${m.key}">${m.name}</option>`).join('');
+  sel.innerHTML = modules.map(m => `<option value="${escHtml(m.key)}">${escHtml(m.name)}</option>`).join('');
   // Default to active module tab if one is selected
   if (activeModule !== 'all') sel.value = activeModule;
   document.getElementById('addGroup').value = '';
@@ -6217,16 +6361,42 @@ function saveEditModal() {
 // ── DELETE MODAL ──────────────────────────────────────────────────────────
 function openDeleteModal(moduleKey, rowIndex, group, spec) {
   pendingDelete = { moduleKey, rowIndex };
+  const _m = modules.find(m => m.key === moduleKey);
+  const _r = _m && _m.rows[rowIndex];
+  if (_r) { group = _r.group || ''; spec = (_r.spec || '').substring(0, 60); }
   document.getElementById("deleteRowDesc").textContent = `"${group} — ${spec}"`;
   document.getElementById("deleteModal").classList.add("open");
 }
+// Per-row settings (required-qty override, generation, pricing) are keyed "moduleKey:rowIndex".
+// When a row is removed or inserted, move the keys of the rows below it so each setting stays on its row.
+function shiftRowKeys(mk, at, delta) {
+  [rowOverrides, rowGeneration, rowPricing].forEach(map => {
+    const moved = {};
+    Object.keys(map).forEach(k => {
+      const p = k.lastIndexOf(':');
+      if (k.slice(0, p) !== mk) return;
+      const i = Number(k.slice(p + 1));
+      if (!(i >= at)) return;
+      const v = map[k]; delete map[k];
+      if (delta < 0 && i === at) return;          // the deleted row's own setting (saved in the bin)
+      moved[mk + ':' + (i + delta)] = v;
+    });
+    Object.assign(map, moved);
+  });
+}
+
 function confirmDelete() {
   if (!pendingDelete) return;
   const mod = modules.find(m => m.key === pendingDelete.moduleKey);
-  const removed = mod.rows.splice(pendingDelete.rowIndex, 1)[0];
+  if (!mod) { pendingDelete = null; closeModal("deleteModal"); return; }
+  const ri = pendingDelete.rowIndex;
+  const rk = mod.key + ':' + ri;
+  const removed = mod.rows.splice(ri, 1)[0];
+  const rowSettings = { override: rowOverrides[rk], generation: rowGeneration[rk], pricing: rowPricing[rk] };
+  shiftRowKeys(mod.key, ri, -1);
   // Save to recycle bin
   recycleBin.unshift({
-    type: 'row', moduleKey: mod.key, moduleName: mod.name,
+    type: 'row', moduleKey: mod.key, moduleName: mod.name, rowIndex: ri, rowSettings,
     data: JSON.parse(JSON.stringify(removed)),
     label: (removed.group || '') + ' — ' + (removed.spec || '').substring(0, 50),
     time: Date.now()
@@ -6328,8 +6498,16 @@ window.rbinRestore = function(idx) {
       alert('Module "' + item.moduleName + '" no longer exists. Restore the module first.');
       return;
     }
-    mod.rows.push(item.data);
+    // put the row back where it was, with its own settings
+    const at = (typeof item.rowIndex === 'number' && item.rowIndex >= 0 && item.rowIndex <= mod.rows.length) ? item.rowIndex : mod.rows.length;
+    shiftRowKeys(mod.key, at, +1);
+    mod.rows.splice(at, 0, item.data);
     mod.rows.forEach((r, i) => r.sr = i + 1);
+    const rs = item.rowSettings || {};
+    const nk = mod.key + ':' + at;
+    if (rs.override !== undefined) rowOverrides[nk] = rs.override;
+    if (rs.generation !== undefined) rowGeneration[nk] = rs.generation;
+    if (rs.pricing !== undefined) rowPricing[nk] = rs.pricing;
   } else if (item.type === 'module') {
     if (modules.find(m => m.key === item.moduleKey)) {
       alert('A module with key "' + item.moduleKey + '" already exists. Cannot restore duplicate.');
@@ -6381,7 +6559,7 @@ updateRbinBadge();
 function openAddModuleModal() {
   const sel = document.getElementById('cloneFromModule');
   sel.innerHTML = '<option value="">— Start blank (no materials) —</option>' +
-    modules.map(m => `<option value="${m.key}">${m.name}</option>`).join('');
+    modules.map(m => `<option value="${escHtml(m.key)}">${escHtml(m.name)}</option>`).join('');
   document.getElementById('newModuleName').value = '';
   document.getElementById('addModuleModal').classList.add('open');
   setTimeout(() => document.getElementById('newModuleName').focus(), 100);
@@ -6446,7 +6624,7 @@ let planFmt = [];
 let planSheetName = '';
 let stockRaw = [];
 let activeLabels = new Set();
-let activePlanView = 'customers';
+let activePlanView = 'dashboard';
 let allSheetDates = []; // All dates found in planning sheet headers
 let userDateFrom = null; // User-selected start date (null = use all)
 let userDateTo = null;   // User-selected end date (null = use all)
@@ -7033,7 +7211,7 @@ setupDropZone('stockUpload', 'stockFileInput', (file) => {
 // ── VIEW SWITCHING ─────────────────────────────────────────────────
 window.switchPlanView = function(view) {
   activePlanView = view;
-  ['customers','customerMaterials','modules','consolidated','detailed','capacity','moduleMapping'].forEach(v => {
+  ['dashboard','customers','customerMaterials','modules','consolidated','detailed','capacity','moduleMapping'].forEach(v => {
     const el = document.getElementById('planView' + v.charAt(0).toUpperCase() + v.slice(1));
     if (el) el.style.display = v === view ? 'block' : 'none';
   });
@@ -7097,13 +7275,42 @@ function buildAutoStockMapping(materialGroup, materialSpec, materialUom) {
       }
     }
   }
-  // EPE (Encapsulant used in Topcon)
-  else if (g.includes('epe')) {
+  // Thermal Ribbon (printer ribbon). Checked early: "…for Barcode" / "…for back Label" were caught by the
+  // barcode / label branches below and never reached this one.
+  else if (g.includes('thermal ribbon')) {
+    const sizeMatch = s.match(/(\d+)\s*mm/i) || s.match(/(\d+)x/i);
+    if (sizeMatch) {
+      matchedKeys.push(...findByKeywords('thermal ribbon', sizeMatch[1]));
+    }
+    if (!matchedKeys.length) matchedKeys.push(...findByKeywords('thermal ribbon'));
+  }
+  // Encapsulant patches (G12R: "Encapsulant Patch Top and Bottom Side", "Encapsulant Patch For JB Hole Seal")
+  // Only map to stock items that are explicitly patches; otherwise leave for manual mapping so the
+  // film roll stock is not counted twice (once for the full sheet, once for the patch).
+  else if (g.includes('patch') && (g.includes('encapsulant') || g.includes('epe'))) {
+    matchedKeys.push(...stockKeys.filter(sk => {
+      const k = sk.toLowerCase();
+      return k.includes('patch') && (k.includes('epe') || k.includes('eva') || k.includes('encapsulant'));
+    }));
+  }
+  // EPE / Encapsulant film (Topcon)
+  else if (g.includes('epe') || g.includes('encapsulant')) {
     const widthMatch = s.match(/(\d{3,4})\s*$/i) || s.match(/(\d{3,4})\s*mm/i);
     if (widthMatch) {
       matchedKeys.push(...findByKeywords('solar epe', widthMatch[1]));
+      if (!matchedKeys.length) matchedKeys.push(...findByKeywords('encapsulant', widthMatch[1]));
     }
     if (!matchedKeys.length) matchedKeys.push(...findByKeywords('solar epe'));
+    if (!matchedKeys.length) matchedKeys.push(...findByKeywords('encapsulant'));
+    // Prefer the matching film weight (e.g. 440 GSM vs 480 GSM) when the stock names carry it
+    const gsm = s.match(/(\d{3})\s*gsm/i);
+    if (gsm) {
+      const sameGsm = matchedKeys.filter(k => new RegExp('\\b' + gsm[1] + '\\s*gsm', 'i').test(k));
+      if (sameGsm.length) { matchedKeys.length = 0; matchedKeys.push(...sameGsm); }
+    }
+    // Never treat patch stock as the main film
+    const noPatch = matchedKeys.filter(k => !k.toLowerCase().includes('patch'));
+    if (noPatch.length) { matchedKeys.length = 0; matchedKeys.push(...noPatch); }
   }
   // EVA (used in Mono PERC)
   else if (g.includes('eva') && !g.includes('patch')) {
@@ -7121,7 +7328,8 @@ function buildAutoStockMapping(materialGroup, materialSpec, materialUom) {
     matchedKeys.push(...findByKeywords('solar eva', 'patch'));
   }
   // Cell Connector / Ribbon
-  else if (g.includes('cell connector') || g.includes('ribbon')) {
+  // (thermal ribbon rolls are printer consumables, handled further down — not solder ribbon)
+  else if ((g.includes('cell connector') || g.includes('ribbon')) && !g.includes('thermal')) {
     const diaMatch = s.match(/(\d+\.?\d*)\s*mm/);
     if (diaMatch) {
       matchedKeys.push(...findByKeywords('ribbon interconnect', diaMatch[1]));
@@ -7138,7 +7346,8 @@ function buildAutoStockMapping(materialGroup, materialSpec, materialUom) {
     if (!matchedKeys.length) matchedKeys.push(...findByKeywords('ribbon busbar'));
   }
   // Junction box
-  else if (g.includes('junction box')) {
+  // "RTV (Junction Box+Frame)" is sealant — handled by the RTV branch below
+  else if (g.includes('junction box') && !g.includes('rtv')) {
     // Try to match cable length
     const cableMatch = s.match(/(\d+\.?\d*)\s*mtr/i);
     if (cableMatch) {
@@ -7153,10 +7362,11 @@ function buildAutoStockMapping(materialGroup, materialSpec, materialUom) {
   }
   // Potting Material
   else if (g.includes('potting')) {
-    if (s.includes('part a') || s.includes('a')) {
-      matchedKeys.push(...findByKeywords('potting', 'part', 'a'));
-    } else if (s.includes('part b') || s.includes('b')) {
-      matchedKeys.push(...findByKeywords('potting', 'part', 'b'));
+    // "Part A" / "Part B" — match the part letter as a whole word (plain includes('a') is true for "part b")
+    const part = s.match(/part\s*-?\s*([ab])\b/i);
+    if (part) {
+      const partRe = new RegExp('part\\s*-?\\s*' + part[1] + '\\b', 'i');
+      matchedKeys.push(...stockKeys.filter(sk => sk.toLowerCase().includes('potting') && partRe.test(sk)));
     }
     if (!matchedKeys.length) matchedKeys.push(...findByKeywords('potting'));
   }
@@ -7253,14 +7463,6 @@ function buildAutoStockMapping(materialGroup, materialSpec, materialUom) {
   else if (g.includes('grading sticker') || g.includes('current grading')) {
     matchedKeys.push(...findByKeywords('grading sticker'));
   }
-  // Thermal Ribbon
-  else if (g.includes('thermal ribbon')) {
-    const sizeMatch = s.match(/(\d+)\s*mm/i) || s.match(/(\d+)x/i);
-    if (sizeMatch) {
-      matchedKeys.push(...findByKeywords('thermal ribbon', sizeMatch[1]));
-    }
-    if (!matchedKeys.length) matchedKeys.push(...findByKeywords('thermal ribbon'));
-  }
   // Back sheet (M10 Mono PERC only)
   else if (g.includes('back sheet') || g.includes('backsheet')) {
     matchedKeys.push(...findByKeywords('back sheet'));
@@ -7307,6 +7509,32 @@ function getStockQtyWithVariants(materialKey, desc, customer) {
   let sum = 0;
   selVariants.forEach(v => { if (info.variants[v]) sum += info.variants[v]; });
   return sum;
+}
+
+// When one stock item is mapped to several materials (e.g. the same encapsulant roll for Front and
+// Back side, or for M10R and G12R), each material used to be credited with the item's FULL quantity,
+// so 10,000 SQM looked enough for 4 × 6,000 SQM. Share each item's quantity between the materials that
+// use it, in proportion to their requirement. Returns new result objects; the cache is not mutated.
+function shareStockAcrossMaterials(baseStockCache, baseRequired) {
+  const demand = {};   // stock desc -> total requirement of all materials mapped to it
+  Object.keys(baseStockCache).forEach(b => {
+    (baseStockCache[b].items || []).forEach(it => { demand[it.desc] = (demand[it.desc] || 0) + (baseRequired[b] || 0); });
+  });
+  const out = {};
+  Object.keys(baseStockCache).forEach(b => {
+    const r = baseStockCache[b];
+    const req = baseRequired[b] || 0;
+    let total = 0, shared = false;
+    const items = (r.items || []).map(it => {
+      const d = demand[it.desc] || 0;
+      const share = (d > req && d > 0) ? it.qty * req / d : it.qty;
+      if (share < it.qty) shared = true;
+      total += share;
+      return share < it.qty ? Object.assign({}, it, { fullQty: it.qty, qty: share, shared: true }) : it;
+    });
+    out[b] = shared ? Object.assign({}, r, { total, items, shared: true }) : r;
+  });
+  return out;
 }
 
 function getStockForMaterial(materialKey, materialGroup, materialSpec, materialUom) {
@@ -7408,6 +7636,8 @@ function runAnalysisAuto() {
 
   // Normalize cell text: handle non-breaking spaces, collapse whitespace, lowercase
   const _norm = s => String(s || '').replace(/[\u00A0\u2007\u202F\u200B\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  // Module Wp cell may be a number or text such as "595 Wp"
+  function _wpNum(v) { if (typeof v === 'number') return v || 0; const m = String(v == null ? '' : v).replace(/,/g, '').match(/\d+(?:\.\d+)?/); return m ? Number(m[0]) : 0; }
   function _isHeaderRow(row) {
     const n = _norm(row[0]);
     return n === 'customer name' || n === 'customer' || (n.includes('customer') && n.includes('name'));
@@ -7473,6 +7703,9 @@ function runAnalysisAuto() {
   let currentWpCol = 2;  // Module Wp column index (default C)
   let currentOaCol = 1;  // OA No column index (default B)
   let currentDateStartCol = 5; // first date column index
+  let currentOrderQtyCol = 3;  // "Order Qty" column (default D)
+  const planSnapshot = [];     // every order row of the file — feeds the order memory
+  const _today0 = new Date(); _today0.setHours(0,0,0,0);
   let _dbgHeaders = 0, _dbgDataRows = 0, _dbgInRange = 0, _dbgNoQty = 0, _dbgNoMod = 0;
 
   planRaw.forEach((row, ri) => {
@@ -7486,6 +7719,7 @@ function runAnalysisAuto() {
       // Auto-detect column positions from header text
       for (let c = 0; c < Math.min(row.length, 20); c++) {
         const h = _norm(row[c]);
+        if (h.includes('order') && (h.includes('qty') || h.includes('quantity'))) currentOrderQtyCol = c;
         if ((h.includes('module') && h.includes('wp')) || h === 'wp' || h.includes('wattage')) currentWpCol = c;
         else if (h.includes('oa') || (h.includes('order') && h.includes('no'))) currentOaCol = c;
       }
@@ -7502,10 +7736,10 @@ function runAnalysisAuto() {
       else currentLine = '';
     }
     // Data rows: col0 has customer name, Wp col has value > 0
-    else if (col0 && col0 !== '' && !col0.startsWith('Pending') && !_norm(col0).includes('total') && Number(row[currentWpCol]) > 0 && currentDateHeadersRaw.length > 0) {
+    else if (col0 && col0 !== '' && !col0.startsWith('Pending') && !_norm(col0).includes('total') && _wpNum(row[currentWpCol]) > 0 && currentDateHeadersRaw.length > 0) {
       _dbgDataRows++;
       const oaDesc = String(row[currentOaCol] || '').trim();
-      const wp = Number(row[currentWpCol]) || 0;
+      const wp = _wpNum(row[currentWpCol]);
 
       // Sum quantities within user-selected date range
       let futureQty = 0;
@@ -7520,6 +7754,20 @@ function runAnalysisAuto() {
           }
         }
       }
+
+      // Order memory: split the WHOLE row (not only the selected period) into done (dates before today) and still planned
+      let _done = 0, _future = 0;
+      for (let i = currentDateStartCol; i < row.length; i++) {
+        const dd = currentDateHeadersRaw[i] ? parseRawDate(currentDateHeadersRaw[i]) : null;
+        if (!dd) continue;
+        dd.setHours(0,0,0,0);
+        const q = Number(row[i]) || 0;
+        if (dd < _today0) _done += q; else _future += q;
+      }
+      const _orderQty = currentOrderQtyCol < currentDateStartCol ? _wpNum(row[currentOrderQtyCol]) : 0;
+      let _snapKey = detectModuleType(oaDesc, wp);
+      if (customerModuleOverrides[col0] && customerModuleOverrides[col0].modKey) _snapKey = customerModuleOverrides[col0].modKey;
+      planSnapshot.push({ customer: col0, oa: oaDesc, line: currentLine, wp: wp, modKey: _snapKey, orderQty: _orderQty, done: _done, future: _future, inPeriod: futureQty });
 
       if (futureQty > 0) {
         _dbgInRange++;
@@ -7536,12 +7784,15 @@ function runAnalysisAuto() {
             line: currentLine,
             modKey: matchedKey,
             qty: futureQty,
-            wp: wp
+            wp: wp,
+            orderQty: _orderQty
           });
         } else { _dbgNoMod++; }
       } else { _dbgNoQty++; }
     }
   });
+
+  try { updateOrderTracker(planSnapshot, planSheetName || 'Planning sheet'); } catch (e) { console.warn('Order memory update failed', e); }
 
   console.log('[Planning] ' + customerOrders.length + ' orders from ' + _dbgDataRows + ' data rows (' + _dbgHeaders + ' sections, ' + planRaw.length + ' total rows) | Date range: ' + (userDateFrom ? userDateFrom.toLocaleDateString() : '?') + ' → ' + (userDateTo ? userDateTo.toLocaleDateString() : '?'));
 
@@ -7597,8 +7848,12 @@ function runAnalysisAuto() {
       const mslVal = stockMslCol !== -1 ? (Number(row[stockMslCol]) || 0) : 0;
       const lineUsed = stockLineCol !== -1 ? String(row[stockLineCol] || '').trim() : '';
       if (desc && qty > 0) {
-        if (!aggregatedStock[desc]) aggregatedStock[desc] = { qty: 0, uom, cat, subcat, variants: {}, variantNames: {}, code: '', msl: 0, line: '' };
+        if (!aggregatedStock[desc]) aggregatedStock[desc] = { qty: 0, uom, cat, subcat, variants: {}, variantNames: {}, code: '', msl: 0, line: '', locs: {} };
         aggregatedStock[desc].qty += qty;
+        // location-wise detail: "variant|||location" -> qty (used by the MSL Raw Materials tab)
+        const _lk = variant + '|||' + (stockLocCol !== -1 ? String(row[stockLocCol] || '').trim() : '');
+        aggregatedStock[desc].locs = aggregatedStock[desc].locs || {};
+        aggregatedStock[desc].locs[_lk] = (aggregatedStock[desc].locs[_lk] || 0) + qty;
         if (mslVal > (aggregatedStock[desc].msl || 0)) aggregatedStock[desc].msl = mslVal;
         if (lineUsed && !aggregatedStock[desc].line) aggregatedStock[desc].line = lineUsed;
         if (itemCode && !aggregatedStock[desc].code) aggregatedStock[desc].code = itemCode;
@@ -7637,8 +7892,9 @@ function runAnalysisAuto() {
   // 3. Aggregate planned modules by type
   let plannedModules = {};
   customerOrders.forEach(ord => {
-    if (!plannedModules[ord.modKey]) plannedModules[ord.modKey] = { qty: 0, wpValues: [] };
+    if (!plannedModules[ord.modKey]) plannedModules[ord.modKey] = { qty: 0, wpValues: [], totalWp: 0 };
     plannedModules[ord.modKey].qty += ord.qty;
+    plannedModules[ord.modKey].totalWp += ord.qty * ord.wp;   // exact power: each order at its own Wp
     if (!plannedModules[ord.modKey].wpValues.includes(ord.wp)) {
       plannedModules[ord.modKey].wpValues.push(ord.wp);
     }
@@ -7706,6 +7962,13 @@ function runAnalysisAuto() {
 
   let itemsShort = 0, itemsOk = 0, itemsLow = 0;
   const baseStockCache = {}; // cache stock lookups per base material
+  Object.keys(consolidated).forEach(mk => {
+    const mat = consolidated[mk];
+    const bmk = mat.baseMaterialKey || mk;
+    if (discardedMaterials.has(bmk) || discardedMaterials.has(mk)) return;
+    if (!baseStockCache[bmk]) baseStockCache[bmk] = getStockForMaterial(bmk, mat.group, mat.spec, mat.uom);
+  });
+  const sharedStock = shareStockAcrossMaterials(baseStockCache, baseRequired);
 
   Object.keys(consolidated).forEach(mk => {
     const mat = consolidated[mk];
@@ -7716,11 +7979,7 @@ function runAnalysisAuto() {
       mat.status = 'discarded';
       return;
     }
-    // Use cached stock result for same base material
-    if (!baseStockCache[bmk]) {
-      baseStockCache[bmk] = getStockForMaterial(bmk, mat.group, mat.spec, mat.uom);
-    }
-    mat.stockResult = baseStockCache[bmk];
+    mat.stockResult = sharedStock[bmk];
     // Diff is based on total stock vs total required for this base material
     const totalReqForBase = baseRequired[bmk] || mat.requiredQty;
     mat.diff = mat.stockResult.total - totalReqForBase;
@@ -7769,13 +8028,14 @@ function runAnalysisAuto() {
   populatePlanFilterDropdowns(customerOrders);
 
   // If filters are active, apply them instead of rendering all
-  const hasFilter = document.getElementById('planFilterCustomer').value || document.getElementById('planFilterModule').value || document.getElementById('planFilterLine').value;
+  const hasFilter = _msValues('planFilterCustomer').length || _msValues('planFilterModule').length || _msValues('planFilterLine').length;
   if (hasFilter) { applyPlanFilters(); } else {
 
   // ── RENDER ALL VIEWS ──
 
   // A) Customer-wise summary
   renderCustomerSummary(customerOrders);
+  renderPlanDashboard(customerOrders, consolidated);
 
   // B) Orders detail table
   renderOrdersTable(customerOrders);
@@ -7852,8 +8112,9 @@ function runAnalysisAuto() {
     console.warn('Failed to save raw data', e);
   });
 
-  // Store latest state for explicit deploy
-  window._latestPlanningState = stateToSave;
+  setTimeout(_notifyPlanningUpdated, 0);
+  // Store latest state for explicit deploy (the order memory goes with it, so all users see the same completed / pending history)
+  window._latestPlanningState = Object.assign({}, stateToSave, { orderTracker: orderTracker });
   window._latestPlanningRaw = { planRaw, stockRaw, planFmt };
   // Show deploy button if admin or has plan_changes permission
   const dpBtn = document.getElementById('deployPlanningBtn');
@@ -7863,6 +8124,301 @@ function runAnalysisAuto() {
     dpBtn.style.display = (isAdmin || hasPlanChanges) ? '' : 'none';
   }
 }
+
+// ═══ ORDER MEMORY — completed vs pending, remembered across planning uploads ═══════════
+// Every order row (Customer + OA + Wp + Line) of each uploaded planning sheet is remembered in this
+// browser. "Completed" = quantity planned on dates BEFORE today (kept even when a later file no longer
+// has those past columns). "Pending" = quantity still planned from today on in the latest file.
+// "Not yet planned" = Order Qty − Completed − Pending. Orders missing from a newer file are kept and
+// flagged "not in latest plan" (they are not counted as pending any more).
+const ORDER_TRACKER_KEY = 'planOrderTrackerV1';
+let orderTracker = {};
+try { orderTracker = JSON.parse(localStorage.getItem(ORDER_TRACKER_KEY) || '{}') || {}; } catch (e) { orderTracker = {}; }
+function _okNorm(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' '); }
+function orderKey(o) { return [o.customer, o.oa, o.wp, o.line].map(_okNorm).join('|'); }
+function saveOrderTracker() {
+  try { localStorage.setItem(ORDER_TRACKER_KEY, JSON.stringify(orderTracker)); } catch (e) { console.warn('Order memory not saved', e); }
+}
+function updateOrderTracker(snapshot, fileLabel) {
+  if (!Array.isArray(snapshot) || !snapshot.length) return;
+  const now = Date.now();
+  const seen = new Set();
+  const fl = String(fileLabel || '');
+  const fileShort = fl.length > 40 ? fl.slice(0, 18) + ' … ' + fl.slice(-18) : fl;   // multi-sheet files list every month
+  // The planning file has one sheet per month and an order repeats in every month it is planned in:
+  // add its done / still-planned quantities over all sections; Order Qty is the same in each, so take the largest.
+  const agg = {};
+  snapshot.forEach(o => {
+    const k = orderKey(o);
+    const a = agg[k] || (agg[k] = Object.assign({}, o, { done: 0, future: 0, orderQty: 0 }));
+    a.done += o.done || 0;
+    a.future += o.future || 0;
+    if (o.orderQty > 0) a.orderQty = o.orderQty;   // month sheets are in date order — the latest month's Order Qty wins (orders get revised)
+    if (!a.modKey && o.modKey) a.modKey = o.modKey;
+  });
+  Object.keys(agg).forEach(k => {
+    const o = agg[k];
+    seen.add(k);
+    if (!(o.orderQty > 0) && !(o.done > 0) && !(o.future > 0)) return;   // empty row — nothing to remember
+    const t = orderTracker[k] || { firstSeen: now, history: [], completed: 0, doneMax: 0 };
+    t.customer = o.customer; t.oa = o.oa; t.line = o.line; t.wp = o.wp;
+    if (o.modKey) t.modKey = o.modKey;
+    if (o.orderQty > 0) t.orderQty = o.orderQty;
+    t.pending = o.future || 0;
+    // Quantity planned on past dates, remembered even when a later file no longer has those months
+    t.doneMax = Math.max(t.doneMax || 0, o.done || 0);
+    // Unfinished quantities get re-planned into later months, so "planned in the past" can be more than was
+    // made. With an Order Qty: completed = Order Qty − still planned from today (never above what was planned
+    // on past dates). Without one: what was planned on past dates.
+    t.completed = t.orderQty > 0 ? Math.max(0, Math.min(t.doneMax, t.orderQty - t.pending)) : t.doneMax;
+    t.removed = false; delete t.removedAt; delete t.removedPending;
+    t.lastSeen = now; t.lastFile = fileShort;
+    delete t.lastSig;
+    t.history = Array.isArray(t.history) ? t.history : [];
+    const lastH = t.history[t.history.length - 1];
+    if (!lastH || lastH.c !== t.completed || lastH.p !== t.pending || lastH.q !== (t.orderQty || 0)) {
+      t.history.push({ ts: now, c: t.completed, p: t.pending, q: t.orderQty || 0 });
+      if (t.history.length > 12) t.history.shift();
+    }
+    orderTracker[k] = t;
+  });
+  Object.keys(orderTracker).forEach(k => {
+    if (seen.has(k)) return;
+    const t = orderTracker[k];
+    if (!t.removed) { t.removed = true; t.removedAt = now; t.removedPending = t.pending || 0; t.pending = 0; }
+  });
+  saveOrderTracker();
+}
+window.clearOrderMemory = function () {
+  if (!confirm('Forget the remembered completed / pending history for ALL orders?\nIt is rebuilt from the current planning file.')) return;
+  orderTracker = {};
+  saveOrderTracker();
+  if (lastAnalysis && planRaw && planRaw.length) runAnalysisAuto();
+};
+
+// ═══ LINE DASHBOARD — Line → Customer → Order → Materials (all expandable) ═══════════════
+const _dashOpen = new Set();          // keys of expanded sections, kept across re-renders
+let _dashListenerOn = false;
+function _dFmt(n, d) { return Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: d == null ? 0 : d }); }
+function _dMW(w) { return (Number(w || 0) / 1e6).toLocaleString('en-IN', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+function _dPct(done, total) { return total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0; }
+function _dBar(done, total) {
+  const p = _dPct(done, total);
+  return '<span class="dash-bar" title="' + p + '% completed"><span style="width:' + p + '%"></span></span><span class="dash-pct">' + (total > 0 ? p + '%' : '—') + '</span>';
+}
+function _dModName(k) { const m = modules.find(x => x.key === k); return m ? m.name : (k || '—'); }
+function _dLineLabel(l) { return !l ? 'No line given' : (l === 'OEM' ? 'OEM' : 'Line ' + l); }
+function _dOpenAttr(key) { return _dashOpen.has(key) ? ' open' : ''; }
+function _dStatusBadge(st) {
+  if (st === 'ok') return '<span class="status-badge ok">OK</span>';
+  if (st === 'low') return '<span class="status-badge low">Low</span>';
+  if (st === 'short') return '<span class="status-badge short">Short</span>';
+  if (st === 'discarded') return '<span class="status-badge" style="background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0">Discarded</span>';
+  return '<span style="color:var(--muted)">—</span>';
+}
+
+function _dOrderBom(o, consolidated) {
+  const mod = modules.find(m => m.key === o.modKey);
+  if (!mod) return '<div class="dash-empty">Module type "' + escHtml(o.modKey || '?') + '" is not in the Consumption sheet.</div>';
+  let h = '<div class="dash-bom"><div class="dash-bom-head">Materials for this order in the selected period — '
+    + _dFmt(o.qty) + ' × ' + escHtml(mod.name) + ' <span style="color:var(--muted)">(consumption per module comes live from the Consumption tab)</span>'
+    + ' <button class="btn btn-outline dash-mini" onclick="openModuleBom(\'' + escHtml(mod.key) + '\')">✎ Open ' + escHtml(mod.name) + ' consumption</button></div>';
+  h += '<table class="dash-bom-tbl"><thead><tr><th>#</th><th>Material</th><th>Specification</th><th>UOM</th><th class="num">Cons./module</th><th class="num">Required</th><th>Stock status (whole plan)</th></tr></thead><tbody>';
+  mod.rows.forEach((row, i) => {
+    const cons = consumption(row);
+    const mat = consolidated ? consolidated[row.group + '|||' + row.spec + '|||' + mod.key] : null;
+    h += '<tr><td class="num">' + (i + 1) + '</td><td>' + escHtml(row.group) + '</td><td class="spec">' + escHtml(row.spec) + '</td><td>' + escHtml(row.uom)
+      + '</td><td class="num">' + _dFmt(cons, 6) + '</td><td class="num"><b>' + _dFmt(cons * o.qty, 3) + '</b></td><td>' + _dStatusBadge(mat && mat.status) + '</td></tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+function renderPlanDashboard(orders, consolidated) {
+  const host = document.getElementById('planDashboardBody');
+  if (!host) return;
+  orders = Array.isArray(orders) ? orders : [];
+  window._dashOrders = orders;
+  window._dashConsolidated = consolidated || null;
+  if (!_dashListenerOn) {
+    // <details> "toggle" does not bubble — listen in the capture phase to remember what is open
+    host.addEventListener('toggle', e => {
+      const d = e.target; if (!d || !d.dataset || !d.dataset.dk) return;
+      if (d.open) _dashOpen.add(d.dataset.dk); else _dashOpen.delete(d.dataset.dk);
+    }, true);
+    _dashListenerOn = true;
+  }
+  if (!orders.length) { host.innerHTML = '<div class="dash-empty">No orders in the selected period / filters.</div>'; return; }
+
+  // One order can appear in several month sections of the file — merge them (period qty adds up)
+  const merged = {};
+  orders.forEach(o => {
+    const k = orderKey(o);
+    if (!merged[k]) merged[k] = Object.assign({}, o, { qty: 0 });
+    merged[k].qty += o.qty || 0;
+    if (o.orderQty > 0) merged[k].orderQty = o.orderQty;
+  });
+  const rows = Object.keys(merged).map(key => {
+    const o = merged[key];
+    const t = orderTracker[key] || {};
+    const orderQty = t.orderQty || o.orderQty || 0;
+    const completed = t.completed || 0;
+    const pending = t.pending || 0;
+    const notPlanned = orderQty > 0 ? Math.max(0, orderQty - completed - pending) : 0;
+    const overPlanned = orderQty > 0 ? Math.max(0, completed + pending - orderQty) : 0;
+    return { o, key, orderQty, completed, pending, notPlanned, overPlanned, inPeriod: o.qty || 0 };
+  });
+  const sum = (arr, f) => arr.reduce((s, r) => s + f(r), 0);
+  const tot = {
+    order: sum(rows, r => r.orderQty), done: sum(rows, r => r.completed), pend: sum(rows, r => r.pending),
+    period: sum(rows, r => r.inPeriod), notPl: sum(rows, r => r.notPlanned),
+    mwPend: sum(rows, r => r.pending * r.o.wp), mwPeriod: sum(rows, r => r.inPeriod * r.o.wp)
+  };
+
+  // group Line → Customer
+  const lines = {};
+  rows.forEach(r => {
+    const L = r.o.line || '';
+    const C = r.o.customer || '—';
+    (lines[L] = lines[L] || {})[C] = (lines[L][C] || []).concat([r]);
+  });
+  const lineOrder = Object.keys(lines).sort((a, b) => (a === '' ? 1 : 0) - (b === '' ? 1 : 0) || a.localeCompare(b));
+
+  let h = '<div class="dash-kpis">'
+    + '<div class="dash-kpi"><div class="l">Order Qty</div><div class="v">' + _dFmt(tot.order) + '</div><div class="s">modules ordered</div></div>'
+    + '<div class="dash-kpi ok"><div class="l">Completed</div><div class="v">' + _dFmt(tot.done) + '</div><div class="s">' + (tot.order ? _dPct(tot.done, tot.order) + '% of order qty' : 'planned before today') + '</div></div>'
+    + '<div class="dash-kpi warn"><div class="l">Pending (planned)</div><div class="v">' + _dFmt(tot.pend) + '</div><div class="s">' + _dMW(tot.mwPend) + ' MW</div></div>'
+    + '<div class="dash-kpi"><div class="l">In selected period</div><div class="v">' + _dFmt(tot.period) + '</div><div class="s">' + _dMW(tot.mwPeriod) + ' MW</div></div>'
+    + '<div class="dash-kpi bad"><div class="l">Not yet planned</div><div class="v">' + _dFmt(tot.notPl) + '</div><div class="s">order qty − completed − pending</div></div>'
+    + '</div>';
+
+  // module mix for the whole view
+  const mix = {};
+  rows.forEach(r => { const k = r.o.modKey || '?'; mix[k] = mix[k] || { q: 0, w: 0, wps: new Set() }; mix[k].q += r.inPeriod; mix[k].w += r.inPeriod * r.o.wp; mix[k].wps.add(r.o.wp); });
+  h += '<div class="dash-mix">' + Object.keys(mix).map(k => '<span class="dash-chip"><b>' + escHtml(_dModName(k)) + '</b> ' + _dFmt(mix[k].q) + ' pcs · ' + _dMW(mix[k].w) + ' MW · ' + Array.from(mix[k].wps).sort((a, b) => a - b).join('/') + ' Wp</span>').join('') + '</div>';
+
+  lineOrder.forEach(L => {
+    const custs = lines[L];
+    const lr = [].concat(...Object.values(custs));
+    const lk = 'L|' + L;
+    const lDone = sum(lr, r => r.completed), lOrder = sum(lr, r => r.orderQty);
+    const lMods = {};
+    lr.forEach(r => { const k = r.o.modKey || '?'; lMods[k] = (lMods[k] || 0) + r.inPeriod; });
+    h += '<details class="dash-line" data-dk="' + escHtml(lk) + '"' + _dOpenAttr(lk) + '><summary>'
+      + '<span class="dash-caret">▸</span><span class="dash-line-name">' + escHtml(_dLineLabel(L)) + '</span>'
+      + '<span class="dash-chip">' + Object.keys(custs).length + ' customer' + (Object.keys(custs).length === 1 ? '' : 's') + '</span>'
+      + '<span class="dash-chip">' + lr.length + ' order' + (lr.length === 1 ? '' : 's') + '</span>'
+      + Object.keys(lMods).map(k => '<span class="dash-chip mod">' + escHtml(_dModName(k)) + ' ' + _dFmt(lMods[k]) + '</span>').join('')
+      + '<span class="dash-sum-r"><span title="In selected period">' + _dFmt(sum(lr, r => r.inPeriod)) + ' pcs · ' + _dMW(sum(lr, r => r.inPeriod * r.o.wp)) + ' MW</span>'
+      + '<span title="Pending (planned)">Pending ' + _dFmt(sum(lr, r => r.pending)) + '</span>' + _dBar(lDone, lOrder) + '</span></summary>';
+
+    Object.keys(custs).sort((a, b) => sum(custs[b], r => r.inPeriod * r.o.wp) - sum(custs[a], r => r.inPeriod * r.o.wp)).forEach(C => {
+      const cr = custs[C];
+      const ck = lk + '|C|' + C;
+      const cDone = sum(cr, r => r.completed), cOrder = sum(cr, r => r.orderQty);
+      h += '<details class="dash-cust" data-dk="' + escHtml(ck) + '"' + _dOpenAttr(ck) + '><summary>'
+        + '<span class="dash-caret">▸</span><span class="dash-cust-name">' + escHtml(C) + '</span>'
+        + Array.from(new Set(cr.map(r => r.o.modKey))).map(k => '<span class="dash-chip mod">' + escHtml(_dModName(k)) + '</span>').join('')
+        + '<span class="dash-sum-r"><span>' + _dFmt(sum(cr, r => r.inPeriod)) + ' pcs · ' + _dMW(sum(cr, r => r.inPeriod * r.o.wp)) + ' MW</span>'
+        + '<span>Pending ' + _dFmt(sum(cr, r => r.pending)) + ' · ' + _dMW(sum(cr, r => r.pending * r.o.wp)) + ' MW</span>' + _dBar(cDone, cOrder) + '</span></summary>'
+        + '<div class="dash-orders"><div class="dash-grid dash-ghead"><span></span><span>OA No</span><span>Module</span><span class="num">Wp</span><span class="num">Order Qty</span><span class="num">Completed</span><span class="num">Pending</span><span class="num">In period</span><span class="num">Not planned</span><span class="num">MW pending</span><span>Progress</span></div>';
+      cr.forEach(r => {
+        const ok = ck + '|O|' + r.key;
+        const t = orderTracker[r.key];
+        const hist = t && Array.isArray(t.history) && t.history.length > 1
+          ? '<div class="dash-hist">History: ' + t.history.slice(-6).map(x => new Date(x.ts).toLocaleDateString('en-IN') + ' — completed ' + _dFmt(x.c) + ', pending ' + _dFmt(x.p)).join(' · ') + '</div>' : '';
+        h += '<details class="dash-order" data-dk="' + escHtml(ok) + '"' + _dOpenAttr(ok) + '><summary class="dash-grid">'
+          + '<span class="dash-caret">▸</span><span class="dash-oa" title="' + escHtml(r.o.oa) + '">' + escHtml(r.o.oa || '—') + '</span>'
+          + '<span><span class="mod-badge">' + escHtml(_dModName(r.o.modKey)) + '</span></span>'
+          + '<span class="num">' + _dFmt(r.o.wp, 1) + '</span>'
+          + '<span class="num">' + (r.orderQty ? _dFmt(r.orderQty) : '—') + '</span>'
+          + '<span class="num ok">' + _dFmt(r.completed) + '</span>'
+          + '<span class="num warn">' + _dFmt(r.pending) + '</span>'
+          + '<span class="num"><b>' + _dFmt(r.inPeriod) + '</b></span>'
+          + (r.overPlanned > 0
+              ? '<span class="num warn" title="Completed + pending is ' + _dFmt(r.overPlanned) + ' more than the Order Qty — check the plan or the order qty">⚠ +' + _dFmt(r.overPlanned) + ' over</span>'
+              : '<span class="num bad">' + (r.orderQty ? _dFmt(r.notPlanned) : '—') + '</span>')
+          + '<span class="num">' + _dMW(r.pending * r.o.wp) + '</span>'
+          + '<span>' + _dBar(r.completed, r.orderQty) + '</span></summary>'
+          + hist + _dOrderBom(r.o, consolidated) + '</details>';
+      });
+      h += '</div></details>';
+    });
+    h += '</details>';
+  });
+
+  // Orders remembered from earlier uploads that are not in the latest file
+  const removed = Object.values(orderTracker).filter(t => t.removed);
+  if (removed.length) {
+    const rk = 'REMOVED';
+    h += '<details class="dash-line dash-removed" data-dk="' + rk + '"' + _dOpenAttr(rk) + '><summary><span class="dash-caret">▸</span>'
+      + '<span class="dash-line-name">Not in the latest planning file</span><span class="dash-chip">' + removed.length + ' order' + (removed.length === 1 ? '' : 's') + '</span>'
+      + '<span class="dash-sum-r"><span>Completed ' + _dFmt(removed.reduce((s, t) => s + (t.completed || 0), 0)) + '</span><span>Last pending ' + _dFmt(removed.reduce((s, t) => s + (t.removedPending || 0), 0)) + '</span></span></summary>'
+      + '<div class="dash-orders"><table class="dash-bom-tbl"><thead><tr><th>Line</th><th>Customer</th><th>OA No</th><th>Module</th><th class="num">Wp</th><th class="num">Order Qty</th><th class="num">Completed</th><th class="num">Last pending</th><th>Last seen</th></tr></thead><tbody>'
+      + removed.sort((a, b) => (b.removedAt || 0) - (a.removedAt || 0)).map(t => '<tr><td>' + escHtml(_dLineLabel(t.line)) + '</td><td>' + escHtml(t.customer) + '</td><td>' + escHtml(t.oa) + '</td><td>' + escHtml(_dModName(t.modKey))
+        + '</td><td class="num">' + _dFmt(t.wp, 1) + '</td><td class="num">' + (t.orderQty ? _dFmt(t.orderQty) : '—') + '</td><td class="num">' + _dFmt(t.completed) + '</td><td class="num">' + _dFmt(t.removedPending)
+        + '</td><td>' + (t.lastSeen ? new Date(t.lastSeen).toLocaleDateString('en-IN') : '—') + ' <span style="color:var(--muted)">' + escHtml(t.lastFile || '') + '</span></td></tr>').join('')
+      + '</tbody></table></div></details>';
+  }
+
+  host.innerHTML = h;
+  const term = (document.getElementById('planSearchBox') || {}).value;
+  if (term) _dashSearch(term.toLowerCase());
+}
+
+// Global plan search also filters the dashboard (keeps a line / customer when any order inside matches)
+function _dashSearch(term) {
+  const host = document.getElementById('planDashboardBody'); if (!host) return;
+  host.querySelectorAll('.dash-line').forEach(line => {
+    let lineHit = false;
+    const lineName = (line.querySelector(':scope > summary') || {}).textContent || '';
+    line.querySelectorAll('.dash-cust').forEach(cust => {
+      const custName = (cust.querySelector(':scope > summary') || {}).textContent || '';
+      let custHit = false;
+      cust.querySelectorAll('.dash-order').forEach(ord => {
+        const hit = !term || ord.textContent.toLowerCase().includes(term) || custName.toLowerCase().includes(term) || lineName.toLowerCase().includes(term);
+        ord.style.display = hit ? '' : 'none';
+        if (hit) custHit = true;
+      });
+      cust.style.display = custHit ? '' : 'none';
+      if (custHit) lineHit = true;
+    });
+    if (line.classList.contains('dash-removed')) lineHit = !term || line.textContent.toLowerCase().includes(term);
+    line.style.display = lineHit ? '' : 'none';
+  });
+}
+
+window.dashExpandAll = function (open) {
+  const host = document.getElementById('planDashboardBody'); if (!host) return;
+  host.querySelectorAll(open === 'lines' ? '.dash-line, .dash-cust' : 'details').forEach(d => {
+    const want = open === 'lines' ? true : !!open;
+    if (open === 'lines' && d.classList.contains('dash-order')) return;
+    d.open = want;
+    if (d.dataset.dk) { if (want) _dashOpen.add(d.dataset.dk); else _dashOpen.delete(d.dataset.dk); }
+  });
+};
+
+// Link Planning → Consumption: put the planned module quantities (selected period + filters) into the calculator
+window.planToConsumption = function () {
+  const orders = window._dashOrders || [];
+  const agg = {};
+  orders.forEach(o => { if (!o.modKey) return; const a = agg[o.modKey] || (agg[o.modKey] = { qty: 0, w: 0 }); a.qty += o.qty || 0; a.w += (o.qty || 0) * (o.wp || 0); });
+  const keys = Object.keys(agg).filter(k => agg[k].qty > 0 && modules.some(m => m.key === k));
+  if (!keys.length) { alert('No planned modules in the current view.'); return; }
+  const msg = keys.map(k => _dModName(k) + ': ' + _dFmt(agg[k].qty) + ' modules @ ' + _dFmt(agg[k].w / agg[k].qty, 1) + ' Wp (average)').join('\n');
+  if (!confirm('Put these planned quantities into the Consumption calculator?\n\n' + msg + '\n\nOther module types are set to 0. You can change them there any time.')) return;
+  Object.keys(moduleQty).forEach(k => { moduleQty[k] = 0; });
+  Object.keys(modulePower).forEach(k => { delete modulePower[k]; });
+  keys.forEach(k => { moduleQty[k] = agg[k].qty; moduleWp[k] = Math.round(agg[k].w / agg[k].qty * 10) / 10; });
+  saveState();
+  if (typeof renderControls === 'function') renderControls();
+  render();
+  const mc = document.getElementById('modeCalc'); if (mc) mc.click();
+};
+window.openModuleBom = function (k) {
+  if (!modules.some(m => m.key === k)) return;
+  activeModule = k; saveState(); render();
+  const mc = document.getElementById('modeCalc'); if (mc) mc.click();
+};
 
 // ── RENDER: Customer Summary ──────────────────────────────────────────
 function renderCustomerSummary(orders) {
@@ -7883,11 +8439,11 @@ function renderCustomerSummary(orders) {
       return `<span class="cust-order-chip">${mod ? mod.name.split(' ')[0] : o.modKey} ${o.wp}Wp × ${fmt2.format(o.qty)}</span>`;
     }).join('');
 
-    const nameAttr = name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    const nameAttr = escHtml(name);
     const override = customerModuleOverrides[name];
     const overrideKey = override ? override.modKey : '';
     const modOptions = modules.map(m =>
-      `<option value="${m.key}" ${overrideKey === m.key ? 'selected' : ''}>${m.name}</option>`
+      `<option value="${escHtml(m.key)}" ${overrideKey === m.key ? 'selected' : ''}>${escHtml(m.name)}</option>`
     ).join('');
 
     html += `<div class="cust-card">
@@ -8034,9 +8590,10 @@ function renderModuleSummary(plannedModules) {
     const qty = plannedModules[mk].qty;
     const wpValues = plannedModules[mk].wpValues;
     const avgWp = wpValues.length ? wpValues.reduce((s,v) => s+v, 0) / wpValues.length : 0;
-    // Use max Wp for power calc
+    // Sum of each order's qty × its own Wp (qty × highest Wp overstated mixed-Wp plans);
+    // older saved analyses have no totalWp, so fall back to the previous estimate.
     const maxWp = Math.max(...wpValues, 0);
-    const totalWp = qty * maxWp;
+    const totalWp = plannedModules[mk].totalWp != null ? plannedModules[mk].totalWp : qty * maxWp;
     grandTotalWp += totalWp;
     totMods += qty;
 
@@ -8100,7 +8657,7 @@ function renderConsolidatedTable(consolidated) {
     if (mat.stockResult && mat.stockResult.items.length > 0) {
       mat.stockResult.items.forEach(item => {
         const cls = item.manual ? 'manual' : 'matched';
-        stockPillsHtml += `<span class="stock-pill ${cls}" title="${escHtml(item.desc)}: ${fmt2.format(item.qty)} ${item.uom}">${escHtml(item.desc.substring(0,40))}${item.desc.length > 40 ? '\u2026' : ''}</span>`;
+        stockPillsHtml += `<span class="stock-pill ${cls}" title="${escHtml(item.desc)}: ${fmt2.format(item.qty)} ${escHtml(item.uom)}${item.shared ? ' (share of ' + fmt2.format(item.fullQty) + ' — this stock item also covers other materials)' : ''}">${escHtml(item.desc.substring(0,40))}${item.shared ? ' ⇄' : ''}${item.desc.length > 40 ? '\u2026' : ''}</span>`;
       });
     } else if (!isDiscarded) {
       stockPillsHtml += '<span style="color:var(--muted);font-size:10px;font-style:italic;">No match found</span>';
@@ -8709,7 +9266,8 @@ function renderStockCapacity(customerOrders, plannedModules, consolidated) {
     return capA - capB;
   }).forEach(mk => {
     const mat = consolidated[mk];
-    if (discardedMaterials.has(mk)) return;
+    // consolidated keys carry a module suffix, so check the status (set from the base key) as well
+    if (mat.status === 'discarded' || discardedMaterials.has(mk)) return;
     const stockQty = mat.stockResult.total;
     const perMod = mat.perModule;
     const modulesPossible = perMod > 0 ? Math.floor(stockQty / perMod) : 0;
@@ -8823,7 +9381,7 @@ function renderStockCapacity(customerOrders, plannedModules, consolidated) {
   const stockToMaterial = {};
   Object.keys(consolidated).forEach(mk => {
     const mat = consolidated[mk];
-    if (discardedMaterials.has(mk) || !mat.stockResult) return;
+    if (mat.status === 'discarded' || discardedMaterials.has(mk) || !mat.stockResult) return;
     mat.stockResult.items.forEach(item => {
       if (!stockToMaterial[item.desc]) stockToMaterial[item.desc] = [];
       stockToMaterial[item.desc].push({ mk, group: mat.group, spec: mat.spec, perModule: mat.perModule });
@@ -8900,7 +9458,7 @@ function renderStockCapacity(customerOrders, plannedModules, consolidated) {
       const ca = custMaterials[a], cb = custMaterials[b];
       const getStock = (mk, mat) => {
         if (custMappings[mk] && custMappings[mk].length > 0) {
-          let t = 0; custMappings[mk].forEach(d => { if (aggregatedStock[d]) t += getStockQtyWithVariants(mk, d); }); return t;
+          let t = 0; custMappings[mk].forEach(d => { if (aggregatedStock[d]) t += getStockQtyWithVariants(mk, d, custName); }); return t;
         }
         return conByBase[mk] ? conByBase[mk].stockResult.total : 0;
       };
@@ -8915,7 +9473,7 @@ function renderStockCapacity(customerOrders, plannedModules, consolidated) {
       if (custMappings[mk] && custMappings[mk].length > 0) {
         stockQty = 0;
         isCustMapping = true;
-        custMappings[mk].forEach(d => { if (aggregatedStock[d]) { stockQty += getStockQtyWithVariants(mk, d); mappedItems.push(d); } });
+        custMappings[mk].forEach(d => { if (aggregatedStock[d]) { stockQty += getStockQtyWithVariants(mk, d, custName); mappedItems.push(d); } });
       } else {
         const cbData = conByBase[mk];
         stockQty = cbData ? cbData.stockResult.total : 0;
@@ -8939,8 +9497,8 @@ function renderStockCapacity(customerOrders, plannedModules, consolidated) {
         : '<span style="color:var(--muted);font-size:9px;">\u2014</span>';
       const mapSrc = isCustMapping ? '<span style="font-size:8px;color:#7c3aed;">\ud83d\udc64 Customer</span>' : (hasMappedStock ? '<span style="font-size:8px;color:var(--muted);">Global</span>' : '<span style="font-size:8px;color:var(--danger);">Not mapped</span>');
 
-      const mkEsc = mk.replace(/'/g, "\\\\'").replace(/"/g, '&quot;');
-      const cnEsc = custName.replace(/'/g, "\\\\'").replace(/"/g, '&quot;');
+      const mkEsc = mk.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      const cnEsc = custName.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
       matRows += `<tr style="${!hasMappedStock ? 'opacity:0.5;' : ''}">
         <td class="group-cell">${escHtml(mat.group)}</td>
@@ -9263,12 +9821,13 @@ window.saveStockMapping = function() {
 function _XS() { return window.XLSX_STYLE || window.XLSX; }
 
 function _exCleanText(cell) {
-  const inp = cell.querySelector('input');
+  // ignore the row-select checkbox the table toolbar injects (its value is "on")
+  const inp = Array.from(cell.querySelectorAll('input')).find(i => i.type !== 'checkbox' && !i.closest('.tbl-row-sel,.tbl-sel-hdr'));
   if (inp) return (inp.value || inp.placeholder || '').trim();
   const sel = cell.querySelector('select');
   if (sel) return (sel.options[sel.selectedIndex]?.text || '').trim();
   const clone = cell.cloneNode(true);
-  clone.querySelectorAll('button,.row-actions,.row-btn,.cell-del,.gen-reset,.reset-btn,svg').forEach(b => b.remove());
+  clone.querySelectorAll('button,.tbl-row-sel,.tbl-sel-hdr,.tbl-drag-handle,.row-actions,.row-btn,.cell-del,.gen-reset,.reset-btn,svg').forEach(b => b.remove());
   return (clone.textContent || '').trim().replace(/\s+/g, ' ');
 }
 
@@ -9276,7 +9835,7 @@ function _exIsActionHeader(txt) { return /✗|🔗|discard \/ map/i.test(txt); }
 
 function _exNumberize(txt, isNum) {
   if (!isNum) return null;
-  const cleaned = String(txt).replace(/[,₹$€£\s]/g, '').replace(/%$/, '').replace(/^\+/, '');
+  const cleaned = String(txt).replace(/[,₹$€£\s]/g, '').replace(/%$/, '').replace(/wp$/i, '').replace(/^\+/, '');
   if (cleaned === '' || cleaned === '—' || cleaned === '-') return null;
   if (/^-?\d*\.?\d+$/.test(cleaned)) {
     const v = Number(cleaned);
@@ -9344,7 +9903,7 @@ const _EX_BORDERS = { top: _EX_BORDER, bottom: _EX_BORDER, left: _EX_BORDER, rig
 function _colLetter(c){let s='';for(let n=c;n>=0;n=Math.floor(n/26)-1)s=String.fromCharCode(65+(n%26))+s;return s}
 const _TABLE_FORMULAS={
   resultBody:{7:'F{r}*(1+G{r}/100)',9:'H{r}*I{r}'},
-  consolidatedBody:{7:'D{r}*G{r}',10:'J{r}-H{r}'},
+  consolidatedBody:{7:'D{r}*G{r}'},
   resultBodyPlan:{7:'F{r}*(1+G{r}/100)',9:'H{r}*I{r}',11:'K{r}-J{r}'},
   cellBody:{5:'D{r}*E{r}',7:'G{r}*D{r}',8:'H{r}*E{r}'},
   planOrderBody:{6:'E{r}*F{r}'}
@@ -9593,12 +10152,246 @@ const _PLAN_SPECS = [
   { tbodyId: 'consolidatedBody', sheetName: 'Consolidated Materials', title: 'Consolidated Material Requirements vs Stock' }
 ];
 
+// ═══ FORMULA-BASED STYLED WORKBOOKS (light theme) ═══════════════════════════════════════
+// Cell = value | { v, f } where f may use {r} for the cell's own Excel row number.
+// Yellow columns (inputCols) are meant to be edited in Excel; grey-green cells are formulas.
+function _xlSheet(XS, o) {
+  const B = { style: 'thin', color: { rgb: 'E2E8F0' } }; const BR = { top: B, bottom: B, left: B, right: B };
+  const ws = {}; const nc = o.headers.length; const HR = 2;
+  const put = (r, c, cell) => { ws[XS.utils.encode_cell({ r, c })] = cell; };
+  const band = (r, rgb) => { for (let c = 1; c < nc; c++) put(r, c, { t: 's', v: '', s: { fill: { fgColor: { rgb } } } }); };
+  put(0, 0, { t: 's', v: o.title, s: { font: { name: 'Calibri', sz: 15, bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '0F6E52' } }, alignment: { vertical: 'center' } } }); band(0, '0F6E52');
+  put(1, 0, { t: 's', v: o.subtitle || '', s: { font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: '475569' } }, fill: { fgColor: { rgb: 'ECFDF5' } }, alignment: { vertical: 'center' } } }); band(1, 'ECFDF5');
+  o.headers.forEach((h, c) => put(HR, c, { t: 's', v: h, s: { font: { name: 'Calibri', sz: 10.5, bold: true, color: { rgb: (o.inputCols || []).includes(c) ? '92400E' : '064E3B' } }, fill: { fgColor: { rgb: (o.inputCols || []).includes(c) ? 'FDE68A' : 'D1FAE5' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: BR } }));
+  o.rows.forEach((row, i) => {
+    const r = HR + 1 + i; const kind = (o.rowKinds && o.rowKinds[i]) || '';
+    row.forEach((cell, c) => {
+      let v = cell, f = null;
+      if (cell && typeof cell === 'object') { f = cell.f || null; v = cell.v; }
+      const isNum = typeof v === 'number' || (!!f && !(o.textCols || []).includes(c));
+      const input = (o.inputCols || []).includes(c) && !kind;
+      const fill = kind === 'total' ? '0F6E52' : kind === 'sub' ? 'D1FAE5' : input ? 'FFFBEB' : f ? 'F1F5F9' : (i % 2 ? 'F8FAFC' : 'FFFFFF');
+      const color = kind === 'total' ? 'FFFFFF' : f ? '0B6E4F' : '1F2937';
+      const s = { font: { name: 'Calibri', sz: 10.5, bold: !!kind, color: { rgb: color } }, fill: { fgColor: { rgb: fill } }, alignment: { horizontal: isNum ? 'right' : 'left', vertical: 'center' }, border: BR };
+      if (isNum && o.numFmts && o.numFmts[c]) s.numFmt = o.numFmts[c];
+      const out = { s };
+      if (f) { out.f = f.replace(/\{r\}/g, String(r + 1)); out.t = 'n'; if (typeof v === 'number' && isFinite(v)) out.v = v; else out.v = 0; }
+      else if (typeof v === 'number' && isFinite(v)) { out.t = 'n'; out.v = v; }
+      else { out.t = 's'; out.v = v == null ? '' : String(v); }
+      put(r, c, out);
+    });
+  });
+  const lastR = HR + Math.max(1, o.rows.length);
+  ws['!ref'] = XS.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: lastR, c: nc - 1 } });
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: nc - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: nc - 1 } }];
+  ws['!cols'] = (o.widths || o.headers.map(() => 14)).map(w => ({ wch: w }));
+  ws['!rows'] = [{ hpt: 26 }, { hpt: 18 }, { hpt: 32 }];
+  if (o.rows.length) ws['!autofilter'] = { ref: XS.utils.encode_range({ s: { r: HR, c: 0 }, e: { r: lastR, c: nc - 1 } }) };
+  return ws;
+}
+function _xlReadme(XS, title, lines) {
+  const aoa = [[title], ['']].concat(lines.map(l => [l]));
+  const ws = XS.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{ wch: 120 }];
+  const t = ws.A1; if (t) t.s = { font: { name: 'Calibri', sz: 15, bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '0F6E52' } } };
+  lines.forEach((l, i) => { const c = ws[XS.utils.encode_cell({ r: i + 2, c: 0 })]; if (c) c.s = { font: { name: 'Calibri', sz: 11, color: { rgb: '1F2937' } }, alignment: { wrapText: true, vertical: 'top' } }; });
+  return ws;
+}
+// Write with the header rows frozen (sheet order = freezeRows order); falls back to a plain write.
+function _xlDownload(XS, wb, freezeRows, filename) {
+  try {
+    const buf = XS.write(wb, { bookType: 'xlsx', type: 'array', compression: false });
+    const entries = _unzipStored(buf);
+    if (!entries.length || entries.some(e => e.method !== 0)) throw new Error('zip-store-unavailable');
+    _injectFreeze(entries, freezeRows);
+    const blob = new Blob([_zipStore(entries)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (err) { XS.writeFile(wb, filename, { bookType: 'xlsx' }); }
+}
+
+// ── Consumption workbook: change Module Qty / Wp / qty / wastage / price in Excel and everything recalculates ──
+window.exportConsumptionWorkbook = function () {
+  const XS = _XS();
+  if (!XS || !XS.utils || !XS.write) { alert('Excel library is still loading — please try again in a moment.'); return; }
+  const stamp = new Date().toISOString().slice(0, 10);
+  const wb = XS.utils.book_new();
+  const fmtQty = '#,##0.######', fmtInt = '#,##0', fmtMoney = '₹ #,##0.00', fmtMW = '0.000';
+  const mods = activeModule && activeModule !== 'all' ? modules.filter(m => m.key === activeModule) : modules;
+
+  // Inputs
+  const inRows = mods.map(m => {
+    const q = n(moduleQty[m.key]), wp = n(moduleWp[m.key]);
+    return [m.key, m.name, q, wp, { f: 'C{r}*D{r}/1000000', v: q * wp / 1e6 }, { f: "SUMIFS(BOM!$N:$N,BOM!$A:$A,A{r})" }, { f: "SUMIFS(BOM!$O:$O,BOM!$A:$A,A{r})" }];
+  });
+  const inFirst = 4, inLast = 3 + Math.max(1, inRows.length);
+  inRows.push(['', 'TOTAL', { f: 'SUM(C' + inFirst + ':C' + inLast + ')' }, '', { f: 'SUM(E' + inFirst + ':E' + inLast + ')' }, '', { f: 'SUM(G' + inFirst + ':G' + inLast + ')' }]);
+  const _inSpec = {
+    title: 'Module Inputs — type Module Qty and Wp in the yellow columns',
+    subtitle: 'SCM Ease · Consumption · ' + new Date().toLocaleString('en-IN') + ' · Power and costs recalculate from the BOM sheet',
+    headers: ['Key', 'Module type', 'Module Qty', 'Module Wp', 'Power (MW)', 'Material cost / module (₹)', 'Material cost total (₹)'],
+    rows: inRows, rowKinds: inRows.map((_, i) => i === inRows.length - 1 ? 'total' : ''),
+    inputCols: [2, 3], widths: [10, 22, 14, 12, 12, 22, 22], numFmts: { 2: fmtInt, 3: '0.0', 4: fmtMW, 5: fmtMoney, 6: fmtMoney }
+  };   // built after the BOM loop below, once the cost totals for the cached values are known
+
+  // BOM
+  const bomRows = [];
+  const _costPM = {}, _costTot = {}, _sumReq = {}, _sumCost = {};
+  mods.forEach(m => m.rows.forEach((row, ri) => {
+    const k = m.key + ':' + ri;
+    const cons = consumption(row);
+    const wp = n(moduleWp[m.key]);
+    let ovr = '';
+    if (k in rowGeneration) { const gd = rowGeneration[k]; const mq = wp > 0 ? gd.value * GEN_UNITS[gd.unit] / wp : 0; ovr = cons * mq; }
+    else if (k in rowOverrides) ovr = n(rowOverrides[k]);
+    let unit = '';
+    const pd = rowPricing[k];
+    if (pd) { const cpm = calcCostPerModule(row, m.key, pd); if (cpm != null && cons > 0) unit = cpm / cons; }
+    const req = ovr !== '' ? ovr : cons * n(moduleQty[m.key]);
+    bomRows.push([m.key, m.name, row.sr, row.group, row.spec, row.uom, n(row.qty), n(row.wastage),
+      { f: 'G{r}*(1+H{r}/100)', v: cons },
+      { f: 'IFERROR(VLOOKUP(A{r},Inputs!$A$' + inFirst + ':$C$' + inLast + ',3,FALSE),0)', v: n(moduleQty[m.key]) },
+      ovr,
+      { f: 'IF(K{r}<>"",K{r},I{r}*J{r})', v: req },
+      unit,
+      { f: 'I{r}*N(M{r})', v: unit === '' ? 0 : cons * unit },
+      { f: 'L{r}*N(M{r})', v: unit === '' ? 0 : req * unit }]);
+    _costPM[m.key] = (_costPM[m.key] || 0) + (unit === '' ? 0 : cons * unit);
+    _costTot[m.key] = (_costTot[m.key] || 0) + (unit === '' ? 0 : req * unit);
+    const sk = row.group + '|||' + row.spec + '|||' + row.uom;
+    _sumReq[sk] = (_sumReq[sk] || 0) + req; _sumCost[sk] = (_sumCost[sk] || 0) + (unit === '' ? 0 : req * unit);
+  }));
+  // cached values for the Inputs formulas (shown before Excel recalculates)
+  inRows.forEach(r => { if (r[0]) { r[5].v = _costPM[r[0]] || 0; r[6].v = _costTot[r[0]] || 0; } });
+  const _t = inRows[inRows.length - 1];
+  _t[2].v = mods.reduce((s, m) => s + n(moduleQty[m.key]), 0); _t[4].v = mods.reduce((s, m) => s + n(moduleQty[m.key]) * n(moduleWp[m.key]) / 1e6, 0);
+  _t[6].v = Object.values(_costTot).reduce((s, x) => s + x, 0);
+  const wsIn = _xlSheet(XS, _inSpec);
+  const wsBom = _xlSheet(XS, {
+    title: 'Bill of Materials & Requirement',
+    subtitle: 'Yellow = editable (qty/module, wastage %, optional fixed Required, unit price ₹ per UOM). Consumption = Qty × (1 + Wastage%). Required = override or Consumption × Module Qty (from Inputs).',
+    headers: ['Key', 'Module', 'Sr', 'Material', 'Specification', 'UOM', 'Qty / module', 'Wastage %', 'Consumption / module', 'Module Qty', 'Fixed Required (optional)', 'Required Qty', 'Unit price ₹ / UOM', 'Cost / module ₹', 'Total cost ₹'],
+    rows: bomRows, inputCols: [6, 7, 10, 12], textCols: [], widths: [8, 16, 5, 30, 46, 7, 13, 10, 14, 12, 14, 16, 14, 14, 16],
+    numFmts: { 6: fmtQty, 7: '0.00', 8: fmtQty, 9: fmtInt, 10: fmtQty, 11: '#,##0.000', 12: '#,##0.0000', 13: fmtMoney, 14: fmtMoney }
+  });
+
+  // Material summary (same material across module types added up)
+  const seen = {}; const sumRows = [];
+  mods.forEach(m => m.rows.forEach(row => {
+    const key = row.group + '|||' + row.spec + '|||' + row.uom;
+    if (seen[key]) { seen[key].used.add(m.name); return; }
+    seen[key] = { used: new Set([m.name]), row: [row.group, row.spec, row.uom] };
+    sumRows.push(seen[key]);
+  }));
+  const msRows = sumRows.map(s => { const sk = s.row.join('|||'); return s.row.concat([[...s.used].join(', '),
+    { f: 'SUMIFS(BOM!$L:$L,BOM!$D:$D,A{r},BOM!$E:$E,B{r},BOM!$F:$F,C{r})', v: _sumReq[sk] || 0 },
+    { f: 'SUMIFS(BOM!$O:$O,BOM!$D:$D,A{r},BOM!$E:$E,B{r},BOM!$F:$F,C{r})', v: _sumCost[sk] || 0 }]); });
+  const wsSum = _xlSheet(XS, {
+    title: 'Material Summary — total requirement per material',
+    subtitle: 'Adds up the Required Qty of every module type that uses the same material (live formulas over the BOM sheet)',
+    headers: ['Material', 'Specification', 'UOM', 'Used by', 'Total Required', 'Total cost ₹'],
+    rows: msRows, textCols: [], widths: [30, 50, 8, 28, 18, 18], numFmts: { 4: '#,##0.000', 5: fmtMoney }
+  });
+
+  const wsRead = _xlReadme(XS, 'How this workbook works', [
+    'Inputs: type Module Qty and Module Wp (yellow). Power (MW) and material costs update by themselves.',
+    'BOM: every material of every module type. Yellow columns can be changed: Qty / module, Wastage %, Fixed Required (leave empty to use Module Qty), Unit price ₹ per UOM.',
+    'Consumption / module = Qty / module × (1 + Wastage % / 100). Required Qty = Fixed Required if filled, otherwise Consumption × Module Qty.',
+    'Material Summary adds the same material across module types (e.g. junction box used by M10R and G12R).',
+    'Grey-green cells are formulas — do not type over them. Unit prices come from the Pricing entered in SCM Ease (converted to ₹ per UOM).',
+    'Exported ' + new Date().toLocaleString('en-IN') + (activeModule && activeModule !== 'all' ? ' · module filter: ' + activeModule : ' · all module types')
+  ]);
+  XS.utils.book_append_sheet(wb, wsRead, 'Read me');
+  XS.utils.book_append_sheet(wb, wsIn, 'Inputs');
+  XS.utils.book_append_sheet(wb, wsBom, 'BOM');
+  XS.utils.book_append_sheet(wb, wsSum, 'Material Summary');
+  const freeze = [0, 3, 3, 3];
+  // keep the classic on-screen table too
+  const scr = _collectTableExport('resultBody');
+  if (scr && scr.rows.some(r => r.type === 'data')) { XS.utils.book_append_sheet(wb, _sheetFromExport(scr, 'RM Consumption — on-screen view', _TABLE_FORMULAS.resultBody), 'On-screen view'); freeze.push(2); }
+  _xlDownload(XS, wb, freeze, 'SCM-Ease_Consumption_' + stamp + '.xlsx');
+};
+
+// ── Planning: orders merged per Customer+OA+Wp+Line with the remembered completed / pending ──
+function _dashMergedRows(orders) {
+  const merged = {};
+  (orders || []).forEach(o => {
+    const k = orderKey(o);
+    if (!merged[k]) merged[k] = Object.assign({}, o, { qty: 0 });
+    merged[k].qty += o.qty || 0;
+    if (o.orderQty > 0) merged[k].orderQty = o.orderQty;
+  });
+  return Object.keys(merged).map(key => {
+    const o = merged[key]; const t = orderTracker[key] || {};
+    return { o, key, orderQty: t.orderQty || o.orderQty || 0, completed: t.completed || 0, pending: t.pending || 0, inPeriod: o.qty || 0 };
+  }).sort((a, b) => (a.o.line || 'ZZ').localeCompare(b.o.line || 'ZZ') || String(a.o.customer).localeCompare(String(b.o.customer)));
+}
+function _planExtraSheets(XS, wb, orders) {
+  const rows = _dashMergedRows(orders);
+  if (!rows.length) return [];
+  // Line Dashboard with per-line SUBTOTAL rows and a grand total
+  const out = [], kinds = [];
+  let i = 0;
+  const lines = [...new Set(rows.map(r => r.o.line || ''))];
+  const first = 4;
+  const COLS = ['F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'];
+  const vals = r => [r.orderQty, r.completed, r.pending, r.inPeriod, Math.max(0, r.orderQty - r.completed - r.pending), Math.max(0, r.completed + r.pending - r.orderQty), r.pending * r.o.wp / 1e6, r.inPeriod * r.o.wp / 1e6];
+  const grand = [0, 0, 0, 0, 0, 0, 0, 0];
+  lines.forEach(L => {
+    const lr = rows.filter(r => (r.o.line || '') === L);
+    const start = first + out.length;
+    const sub = [0, 0, 0, 0, 0, 0, 0, 0];
+    lr.forEach(r => {
+      const v = vals(r); v.forEach((x, j) => { sub[j] += x; grand[j] += x; });
+      out.push([L === '' ? '—' : (L === 'OEM' ? 'OEM' : 'Line ' + L), r.o.customer, r.o.oa, _dModName(r.o.modKey), r.o.wp, r.orderQty, r.completed, r.pending, r.inPeriod,
+        { f: 'MAX(0,F{r}-G{r}-H{r})', v: v[4] }, { f: 'MAX(0,G{r}+H{r}-F{r})', v: v[5] }, { f: 'H{r}*E{r}/1000000', v: v[6] }, { f: 'I{r}*E{r}/1000000', v: v[7] },
+        { f: 'IFERROR(G{r}/F{r},0)', v: r.orderQty ? r.completed / r.orderQty : 0 }]);
+      kinds.push('');
+    });
+    const end = first + out.length - 1;
+    const st = j => ({ f: 'SUBTOTAL(9,' + COLS[j] + start + ':' + COLS[j] + end + ')', v: sub[j] });
+    out.push([(L === '' ? 'No line' : (L === 'OEM' ? 'OEM' : 'Line ' + L)) + ' — total', '', '', '', '', st(0), st(1), st(2), st(3), st(4), st(5), st(6), st(7), { f: 'IFERROR(G{r}/F{r},0)', v: sub[0] ? sub[1] / sub[0] : 0 }]);
+    kinds.push('sub');
+  });
+  const last = first + out.length - 1;
+  const gt = j => ({ f: 'SUBTOTAL(9,' + COLS[j] + first + ':' + COLS[j] + last + ')', v: grand[j] });
+  out.push(['ALL LINES — total', '', '', '', '', gt(0), gt(1), gt(2), gt(3), gt(4), gt(5), gt(6), gt(7), { f: 'IFERROR(G{r}/F{r},0)', v: grand[0] ? grand[1] / grand[0] : 0 }]);
+  kinds.push('total');
+  const wsLine = _xlSheet(XS, {
+    title: 'Line Dashboard — orders by production line',
+    subtitle: 'Pending = still planned from today · Completed = Order Qty − Pending (max. what was planned on past dates) · Not yet planned / Over-planned / MW are formulas · ' + (document.getElementById('planDateRange') || {}).textContent,
+    headers: ['Line', 'Customer', 'OA No', 'Module', 'Wp', 'Order Qty', 'Completed', 'Pending', 'In selected period', 'Not yet planned', 'Over-planned', 'MW pending', 'MW in period', 'Progress %'],
+    rows: out, rowKinds: kinds, textCols: [0, 1, 2, 3], widths: [12, 26, 34, 16, 8, 12, 12, 12, 14, 14, 12, 12, 12, 11],
+    numFmts: { 4: '0.0', 5: '#,##0', 6: '#,##0', 7: '#,##0', 8: '#,##0', 9: '#,##0', 10: '#,##0', 11: '0.000', 12: '0.000', 13: '0%' }
+  });
+  XS.utils.book_append_sheet(wb, wsLine, 'Line Dashboard');
+
+  // Materials needed per order (consumption from the Consumption tab × modules in the period)
+  const mr = [];
+  rows.forEach(r => {
+    const mod = modules.find(m => m.key === r.o.modKey); if (!mod || !r.inPeriod) return;
+    mod.rows.forEach(row => {
+      const cons = consumption(row);
+      mr.push([r.o.line ? (r.o.line === 'OEM' ? 'OEM' : 'Line ' + r.o.line) : '—', r.o.customer, r.o.oa, mod.name, r.inPeriod, row.group, row.spec, row.uom, cons, { f: 'E{r}*I{r}', v: cons * r.inPeriod }]);
+    });
+  });
+  const wsMat = _xlSheet(XS, {
+    title: 'Order Materials — what each order needs in the selected period',
+    subtitle: 'Required = Modules in period × Consumption / module (yellow — change it and Required recalculates). Filter by customer, line or material with the header arrows.',
+    headers: ['Line', 'Customer', 'OA No', 'Module', 'Modules in period', 'Material', 'Specification', 'UOM', 'Consumption / module', 'Required'],
+    rows: mr, inputCols: [4, 8], textCols: [0, 1, 2, 3, 5, 6, 7], widths: [10, 24, 32, 16, 14, 30, 46, 7, 16, 16],
+    numFmts: { 4: '#,##0', 8: '#,##0.######', 9: '#,##0.000' }
+  });
+  XS.utils.book_append_sheet(wb, wsMat, 'Order Materials');
+  return ['Line Dashboard', 'Order Materials'];
+}
+
 window.exportActiveExcel = function() {
   const stamp = new Date().toISOString().slice(0, 10);
   const view = _activeView();
   if (view === 'plan') exportPlanningReport();
   else if (view === 'cell') _exportWorkbook([{ tbodyId: 'cellBody', sheetName: 'Cell Pricing', title: 'Cell INV — Amount-wise Pricing' }], `SCM-Ease_CellINV_${stamp}.xlsx`);
-  else _exportWorkbook([{ tbodyId: 'resultBody', sheetName: 'RM Consumption', title: 'RM Consumption Requirement' }], `SCM-Ease_RM-Consumption_${stamp}.xlsx`);
+  else exportConsumptionWorkbook();   // formula workbook: Inputs → BOM → Material Summary (+ on-screen view)
 };
 
 // ── Professional Color-Coded Planning Excel Export ──────────────────
@@ -9730,6 +10523,8 @@ window.exportPlanningReport = function() {
   ws3['!autofilter'] = {ref:XS.utils.encode_range({s:{r:1,c:0},e:{r:lastR3,c:lastC3}})};
   XS.utils.book_append_sheet(wb, ws3, 'Customer-wise Materials');
   freezeRows.push(2);
+  // Line Dashboard + Order Materials (formula sheets) — title, subtitle and header rows frozen
+  try { _planExtraSheets(XS, wb, window._dashOrders || customerOrders).forEach(() => freezeRows.push(3)); } catch (e) { console.warn('Line Dashboard sheets skipped', e); }
 
   // ═══ SHEET 4: Color Legend ═══
   const lgAoa = [
@@ -9873,6 +10668,7 @@ document.getElementById('rateRMB').addEventListener('change', (e) => {
 
 window.filterPlanViews = function() {
   const term = document.getElementById('planSearchBox').value.toLowerCase();
+  _dashSearch(term);
   // Filter customer order rows — mark with data attr, then apply column filters
   document.querySelectorAll('#planOrderBody tr').forEach(tr => {
     const matchesSearch = !term || tr.textContent.toLowerCase().includes(term);
@@ -9943,44 +10739,96 @@ window.filterCapView = function(view) {
 };
 
 // ── PLAN FILTER: Customer / Module / Line dropdowns ──────────────────
+// ── MULTI-SELECT DROPDOWN (checkbox list with search, Select all / Clear) ─────────────
+const _msSel = {};   // id -> Set of selected values (empty = all)
+const _msOpts = {};  // id -> [{value,label}]
+function _msLabel(id) {
+  const el = document.getElementById(id); if (!el) return;
+  const sel = _msSel[id] || new Set();
+  const ph = el.dataset.ph || 'All';
+  const noun = el.dataset.noun || 'selected';
+  const btn = el.querySelector('.ms-btn-txt');
+  if (!btn) return;
+  if (!sel.size) btn.textContent = ph;
+  else if (sel.size === 1) { const o = (_msOpts[id] || []).find(x => x.value === [...sel][0]); btn.textContent = o ? o.label : [...sel][0]; }
+  else btn.textContent = sel.size + ' ' + noun;
+  el.classList.toggle('ms-active', sel.size > 0);
+}
+function _msRenderList(id) {
+  const el = document.getElementById(id); if (!el) return;
+  const list = el.querySelector('.ms-list'); const q = (el.querySelector('.ms-search').value || '').toLowerCase();
+  const sel = _msSel[id] || new Set();
+  const opts = (_msOpts[id] || []).filter(o => !q || o.label.toLowerCase().includes(q));
+  list.innerHTML = opts.length ? opts.map(o => '<label class="ms-opt"><input type="checkbox" value="' + escHtml(o.value) + '"' + (sel.has(o.value) ? ' checked' : '') + '><span>' + escHtml(o.label) + '</span></label>').join('') : '<div class="ms-none">No match</div>';
+  el.querySelector('.ms-search').style.display = (_msOpts[id] || []).length > 8 ? '' : 'none';
+}
+function _msInit(id, onChange) {
+  const el = document.getElementById(id); if (!el || el.dataset.msInit) return;
+  el.dataset.msInit = '1';
+  _msSel[id] = _msSel[id] || new Set();
+  el.innerHTML = '<button type="button" class="ms-btn"><span class="ms-btn-txt"></span><span class="ms-caret">▾</span></button>'
+    + '<div class="ms-panel"><input type="text" class="ms-search" placeholder="Search…"><div class="ms-actions"><button type="button" data-act="all">Select all</button><button type="button" data-act="none">Clear</button></div><div class="ms-list"></div></div>';
+  el.querySelector('.ms-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    document.querySelectorAll('.ms.ms-open').forEach(o => { if (o !== el) o.classList.remove('ms-open'); });
+    el.classList.toggle('ms-open');
+    if (el.classList.contains('ms-open')) { _msRenderList(id); const s = el.querySelector('.ms-search'); if (s.style.display !== 'none') s.focus(); }
+  });
+  el.querySelector('.ms-panel').addEventListener('click', e => e.stopPropagation());
+  el.querySelector('.ms-search').addEventListener('input', () => _msRenderList(id));
+  el.querySelector('.ms-actions').addEventListener('click', e => {
+    const act = e.target && e.target.dataset && e.target.dataset.act; if (!act) return;
+    if (act === 'all') _msSel[id] = new Set((_msOpts[id] || []).map(o => o.value)); else _msSel[id] = new Set();
+    _msRenderList(id); _msLabel(id); onChange && onChange();
+  });
+  el.querySelector('.ms-list').addEventListener('change', e => {
+    const cb = e.target; if (!cb || cb.type !== 'checkbox') return;
+    if (cb.checked) _msSel[id].add(cb.value); else _msSel[id].delete(cb.value);
+    // all ticked = no filter
+    if (_msSel[id].size && _msSel[id].size === (_msOpts[id] || []).length) _msSel[id] = new Set();
+    _msLabel(id); onChange && onChange();
+  });
+  _msLabel(id);
+}
+function _msSetOptions(id, opts) {
+  _msOpts[id] = opts;
+  const valid = new Set(opts.map(o => o.value));
+  _msSel[id] = new Set([...(_msSel[id] || [])].filter(v => valid.has(v)));   // keep still-valid selections
+  _msLabel(id);
+  const el = document.getElementById(id); if (el && el.classList.contains('ms-open')) _msRenderList(id);
+}
+function _msValues(id) { return [...(_msSel[id] || [])]; }
+function _msClear(id) { _msSel[id] = new Set(); _msLabel(id); }
+document.addEventListener('click', () => document.querySelectorAll('.ms.ms-open').forEach(o => o.classList.remove('ms-open')));
+['planFilterCustomer', 'planFilterModule', 'planFilterLine'].forEach(id => _msInit(id, () => applyPlanFilters()));
+
 window.populatePlanFilterDropdowns = function(orders) {
   const customers = [...new Set(orders.map(o => o.customer))].sort();
   const modKeys = [...new Set(orders.map(o => o.modKey))];
   const lines = [...new Set(orders.map(o => o.line).filter(Boolean))].sort();
 
-  const cSel = document.getElementById('planFilterCustomer');
-  const mSel = document.getElementById('planFilterModule');
-  const lSel = document.getElementById('planFilterLine');
-  const prevC = cSel.value, prevM = mSel.value, prevL = lSel.value;
-
-  cSel.innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
-  mSel.innerHTML = '<option value="">All Modules</option>' + modKeys.map(k => {
-    const mod = modules.find(m => m.key === k);
-    return `<option value="${k}">${mod ? escHtml(mod.name) : k}</option>`;
-  }).join('');
-  lSel.innerHTML = '<option value="">All Lines</option>' + lines.map(l => `<option value="${escHtml(l)}">Line ${escHtml(l)}</option>`).join('');
-
-  // Restore previous selection if still valid
-  if (customers.includes(prevC)) cSel.value = prevC;
-  if (modKeys.includes(prevM)) mSel.value = prevM;
-  if (lines.includes(prevL)) lSel.value = prevL;
+  // multi-select dropdowns keep any previous selection that is still valid
+  _msSetOptions('planFilterCustomer', customers.map(c => ({ value: c, label: c })));
+  _msSetOptions('planFilterModule', modKeys.map(k => { const mod = modules.find(m => m.key === k); return { value: k, label: mod ? mod.name : k }; }));
+  _msSetOptions('planFilterLine', lines.map(l => ({ value: l, label: l === 'OEM' ? 'OEM' : 'Line ' + l })));
 };
 
 window.applyPlanFilters = function() {
   if (!lastAnalysis) return;
-  const cust = document.getElementById('planFilterCustomer').value;
-  const modK = document.getElementById('planFilterModule').value;
-  const line = document.getElementById('planFilterLine').value;
+  // multiple selection allowed in each filter (empty = all)
+  const cust = _msValues('planFilterCustomer');
+  const modK = _msValues('planFilterModule');
+  const line = _msValues('planFilterLine');
 
   // Filter orders
   let filtered = lastAnalysis.customerOrders;
-  if (cust) filtered = filtered.filter(o => o.customer === cust);
-  if (modK) filtered = filtered.filter(o => o.modKey === modK);
-  if (line) filtered = filtered.filter(o => o.line === line);
+  if (cust.length) filtered = filtered.filter(o => cust.includes(o.customer));
+  if (modK.length) filtered = filtered.filter(o => modK.includes(o.modKey));
+  if (line.length) filtered = filtered.filter(o => line.includes(o.line));
 
   // Show info
   const info = document.getElementById('planFilterInfo');
-  const active = [cust, modK, line].filter(Boolean).length;
+  const active = [cust, modK, line].filter(a => a.length).length;
   if (active) {
     info.textContent = `Showing ${filtered.length} of ${lastAnalysis.customerOrders.length} orders (${active} filter${active > 1 ? 's' : ''})`;
     info.style.color = '#7c3aed';
@@ -9991,8 +10839,9 @@ window.applyPlanFilters = function() {
   // Rebuild plannedModules from filtered orders
   const plannedModules = {};
   filtered.forEach(ord => {
-    if (!plannedModules[ord.modKey]) plannedModules[ord.modKey] = { qty: 0, wpValues: [] };
+    if (!plannedModules[ord.modKey]) plannedModules[ord.modKey] = { qty: 0, wpValues: [], totalWp: 0 };
     plannedModules[ord.modKey].qty += ord.qty;
+    plannedModules[ord.modKey].totalWp += ord.qty * ord.wp;
     if (!plannedModules[ord.modKey].wpValues.includes(ord.wp))
       plannedModules[ord.modKey].wpValues.push(ord.wp);
   });
@@ -10032,13 +10881,17 @@ window.applyPlanFilters = function() {
   Object.keys(consolidated).forEach(mk => {
     const mat = consolidated[mk];
     const bmk = mat.baseMaterialKey || mk;
+    if (discardedMaterials.has(bmk) || discardedMaterials.has(mk)) return;
+    if (!baseStockCache[bmk]) baseStockCache[bmk] = getStockForMaterial(bmk, mat.group, mat.spec, mat.uom);
+  });
+  const sharedStock = shareStockAcrossMaterials(baseStockCache, baseRequired);
+  Object.keys(consolidated).forEach(mk => {
+    const mat = consolidated[mk];
+    const bmk = mat.baseMaterialKey || mk;
     if (discardedMaterials.has(bmk) || discardedMaterials.has(mk)) {
       mat.stockResult = { total: 0, items: [], isManual: false }; mat.diff = 0; mat.status = 'discarded'; return;
     }
-    if (!baseStockCache[bmk]) {
-      baseStockCache[bmk] = getStockForMaterial(bmk, mat.group, mat.spec, mat.uom);
-    }
-    mat.stockResult = baseStockCache[bmk];
+    mat.stockResult = sharedStock[bmk];
     const totalReqForBase = baseRequired[bmk] || mat.requiredQty;
     mat.diff = mat.stockResult.total - totalReqForBase;
     mat.status = mat.stockResult.total >= totalReqForBase ? 'ok' : mat.stockResult.total >= totalReqForBase * 0.5 ? 'low' : 'short';
@@ -10046,6 +10899,7 @@ window.applyPlanFilters = function() {
 
   // Re-render all views with filtered data
   renderCustomerSummary(filtered);
+  renderPlanDashboard(filtered, consolidated);
   renderOrdersTable(filtered);
   renderModuleSummary(plannedModules);
   renderConsolidatedTable(consolidated);
@@ -10082,9 +10936,9 @@ window.applyPlanFilters = function() {
 };
 
 window.resetPlanFilters = function() {
-  document.getElementById('planFilterCustomer').value = '';
-  document.getElementById('planFilterModule').value = '';
-  document.getElementById('planFilterLine').value = '';
+  _msClear('planFilterCustomer');
+  _msClear('planFilterModule');
+  _msClear('planFilterLine');
   applyPlanFilters();
 };
 
@@ -10191,6 +11045,10 @@ async function loadAnalysisState() {
         const shared = await r.json();
         if (!shared.empty && shared.analysisState && shared.analysisState.lastAnalysis) {
           data = shared.analysisState;
+          // Adopt the deployed order memory when this browser has none of its own yet
+          if (data.orderTracker && typeof data.orderTracker === 'object' && !Object.keys(orderTracker).length) {
+            orderTracker = data.orderTracker; saveOrderTracker();
+          }
           // Also restore raw data from server
           if (shared.rawData) {
             if (shared.rawData.planRaw && shared.rawData.planRaw.length) planRaw = shared.rawData.planRaw;
@@ -10251,25 +11109,40 @@ async function loadAnalysisState() {
     renderOrdersTable(lastAnalysis.customerOrders);
     renderModuleSummary(lastAnalysis.plannedModules);
     
-    // Re-run mapping on consolidated object
+    // Re-run mapping on consolidated object — same rules as the full analysis: overrides, discards and
+    // stock are looked up by the BASE material key (consolidated keys carry a module suffix), and the
+    // status compares against the combined requirement of that base material.
     let itemsShort = 0, itemsOk = 0, itemsLow = 0;
-    Object.keys(lastAnalysis.consolidated).forEach(mk => {
-      const mat = lastAnalysis.consolidated[mk];
-      if (discardedMaterials.has(mk)) {
+    const _cons = lastAnalysis.consolidated;
+    const _baseReq = {}, _cache = {};
+    Object.keys(_cons).forEach(mk => { const m = _cons[mk]; const b = m.baseMaterialKey || mk; _baseReq[b] = (_baseReq[b] || 0) + (m.requiredQty || 0); });
+    Object.keys(_cons).forEach(mk => {
+      const m = _cons[mk]; const b = m.baseMaterialKey || mk;
+      if (discardedMaterials.has(b) || discardedMaterials.has(mk)) return;
+      if (!_cache[b]) _cache[b] = getStockForMaterial(b, m.group, m.spec, m.uom);
+    });
+    const _shared = shareStockAcrossMaterials(_cache, _baseReq);
+    Object.keys(_cons).forEach(mk => {
+      const mat = _cons[mk];
+      const bmk = mat.baseMaterialKey || mk;
+      if (discardedMaterials.has(bmk) || discardedMaterials.has(mk)) {
         mat.stockResult = { total: 0, items: [], isManual: false };
         mat.diff = 0;
         mat.status = 'discarded';
         return;
       }
-      const stockResult = getStockForMaterial(mk, mat.group, mat.spec, mat.uom);
+      const stockResult = _shared[bmk];
+      const req = _baseReq[bmk] || mat.requiredQty;
       mat.stockResult = stockResult;
-      mat.diff = stockResult.total - mat.requiredQty;
-      if (stockResult.total >= mat.requiredQty * 1.0) { mat.status = 'ok'; itemsOk++; }
-      else if (stockResult.total >= mat.requiredQty * 0.5) { mat.status = 'low'; itemsLow++; }
+      mat.diff = stockResult.total - req;
+      if (stockResult.total >= req * 1.0) { mat.status = 'ok'; itemsOk++; }
+      else if (stockResult.total >= req * 0.5) { mat.status = 'low'; itemsLow++; }
       else { mat.status = 'short'; itemsShort++; }
     });
     
     renderConsolidatedTable(lastAnalysis.consolidated);
+    renderPlanDashboard(lastAnalysis.customerOrders, lastAnalysis.consolidated);
+    setTimeout(_notifyPlanningUpdated, 0);
 
     renderCustomerMaterials(lastAnalysis.customerOrders, lastAnalysis.consolidated);
     renderStockCapacity(lastAnalysis.customerOrders, lastAnalysis.plannedModules, lastAnalysis.consolidated);
@@ -10303,8 +11176,31 @@ async function loadAnalysisState() {
       const days = Math.round((planEndDate - planStartDate) / 86400000) + 1;
       document.getElementById('planDateRange').textContent = `${planStartDate.toLocaleDateString()} \u2192 ${planEndDate.toLocaleDateString()} (${days} days)`;
     }
+    // The saved results hold "required qty" computed with the consumption sheet of the day they were
+    // saved. Re-run from the saved raw Excel data (same date range) so requirements always use the
+    // CURRENT consumption (e.g. after a BOM update such as the G12R actual-consumption revision).
+    if (planRaw && planRaw.length > 0 && stockRaw && stockRaw.length > 0) {
+      const isoDay = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      const fromEl = document.getElementById('planDateFrom'), toEl = document.getElementById('planDateTo');
+      if (fromEl && !fromEl.value && planStartDate && !isNaN(planStartDate)) fromEl.value = isoDay(planStartDate);
+      if (toEl && !toEl.value && planEndDate && !isNaN(planEndDate)) toEl.value = isoDay(planEndDate);
+      try { runAnalysisAuto(); } catch(e) { console.warn('Re-run of saved analysis failed \u2014 showing saved results', e); }
+    }
   } catch(e) { console.error("Error loading saved analysis", e); }
 }
+
+// ── DATA BRIDGE for embedded pages (MSL Panel etc.) ─────────────────────────────
+// Top-level let/const variables are not visible as window.x from an iframe, so expose a read-only getter.
+// Pages can also listen for window 'scmPlanningUpdated' (fired after every planning analysis).
+window.scmGetPlanningData = function () {
+  return {
+    lastAnalysis, aggregatedStock, modules, moduleQty, moduleWp, planSheetName, orderTracker,
+    discardedMaterials: Array.from(discardedMaterials), stockMappingOverrides, customerStockMappings,
+    dateFrom: (document.getElementById('planDateFrom') || {}).value || '', dateTo: (document.getElementById('planDateTo') || {}).value || '',
+    getStockForMaterial, consumption
+  };
+};
+function _notifyPlanningUpdated() { try { window.dispatchEvent(new Event('scmPlanningUpdated')); } catch (e) {} }
 
 applyAllModulePower();
 renderControls();
@@ -10605,6 +11501,12 @@ loadAnalysisState();
     if (deployBtn) deployBtn.style.display = '';
     var addModBtn = document.getElementById('adminAddModuleBtn');
     if (addModBtn) addModBtn.style.display = '';
+    // Undo anything a restricted gate user's permissions (or Changes Mode) hid or relabelled
+    ['modeCalc','modePlan','modeCell','modeVendor','mode3D','modePO','modeMslPanel','modeAP','modeCosting'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = ''; });
+    var logoutBtn = document.getElementById('adminLogoutBtn');
+    if (logoutBtn) logoutBtn.style.display = '';
+    var atbLabel = toolbar.querySelector('.atb-label');
+    if (atbLabel) atbLabel.textContent = '🔓 Admin Mode — changes will be deployed to all users';
     if (typeof render === 'function') render();
   }
   window.enterAdminMode = enterAdminMode;
@@ -10764,6 +11666,9 @@ loadAnalysisState();
   document.getElementById('adminLogoutBtn').addEventListener('click', () => {
     clearToken();
     exitAdminMode();
+    // Back to the gate user's own permissions (tabs, Changes Mode) if someone is still signed in at the gate
+    const su = sessionStorage.getItem('siteUser');
+    if (su && su !== 'Admin' && typeof window.applyUserPermissions === 'function') window.applyUserPermissions(su);
     render(); // re-render tabs to hide delete buttons
   });
 
@@ -10874,6 +11779,8 @@ loadAnalysisState();
   function setVU(u) { sessionStorage.setItem('vendorUser', u); }
   function clearVU() { sessionStorage.removeItem('vendorUser'); }
   function isLoggedIn() { return !!getVU(); }
+  // Signed in AND allowed to edit (view-only users could open editors, then every save failed with 403)
+  function canEditV() { return isLoggedIn() && !!(sessionStorage.getItem('adminToken') || sessionStorage.getItem('vendorEditPerm') !== '0'); }
   window.updateAuthUI = updateAuthUI;
 
   function updateAuthUI() {
@@ -11064,7 +11971,7 @@ loadAnalysisState();
       ];
     }
     document.getElementById('vendorKpis').innerHTML = kpis.map(k =>
-      '<div class="vendor-kpi-card '+k.cls+'"><div class="vk-icon">'+k.icon+'</div><div class="vk-label">'+k.label+'</div><div class="vk-val">'+k.val.toLocaleString()+'</div><div class="vk-sub">'+k.sub+'</div></div>'
+      '<div class="vendor-kpi-card '+k.cls+'"><div class="vk-icon">'+k.icon+'</div><div class="vk-label">'+k.label+'</div><div class="vk-val">'+escH(String(typeof k.val === 'number' ? k.val.toLocaleString() : (k.val == null ? '' : k.val)))+'</div><div class="vk-sub">'+escH(String(k.sub == null ? '' : k.sub))+'</div></div>'
     ).join('');
   }
 
@@ -11098,7 +12005,7 @@ loadAnalysisState();
     if (currentPage > totalPages) currentPage = totalPages;
     const start = (currentPage - 1) * pageSize;
     const pageData = filtered.slice(start, start + pageSize);
-    const logged = isLoggedIn();
+    const logged = canEditV();
 
     // ── Header row ──
     let thHtml = '<tr>';
@@ -11324,7 +12231,7 @@ loadAnalysisState();
 
   // ── Inline editing (auth-gated) ──
   window.vendorEditCell = function(td) {
-    if (!isLoggedIn()) { vendorShowLogin(); return; }
+    if (!canEditV()) { if (!isLoggedIn()) vendorShowLogin(); return; }
     if (td.classList.contains('v-editing')) return;
     const ci=parseInt(td.dataset.ci), ri=parseInt(td.dataset.ri);
     const data = vendorData[activeSheet];
@@ -11361,7 +12268,7 @@ loadAnalysisState();
 
   // ── Add Row (auth-gated) ──
   window.vendorAddRow = function() {
-    if (!isLoggedIn()) { vendorShowLogin(); return; }
+    if (!canEditV()) { if (!isLoggedIn()) vendorShowLogin(); return; }
     const headers = vendorHeaders[activeSheet];
     const data = vendorData[activeSheet];
     const nr = new Array(headers.length).fill('');
@@ -11418,7 +12325,7 @@ loadAnalysisState();
 
   // ── Delete Row (auth-gated, with confirm + log + undo) ──
   window.vendorDeleteRow = function(idx) {
-    if (!isLoggedIn()) return;
+    if (!canEditV()) return;
     const data = vendorData[activeSheet];
     if (!data || !data[idx]) return;
     const rowData = data[idx];
@@ -11440,7 +12347,7 @@ loadAnalysisState();
 
   // ── Add Column (auth-gated) ──
   window.vendorAddColumn = function() {
-    if (!isLoggedIn()) { vendorShowLogin(); return; }
+    if (!canEditV()) { if (!isLoggedIn()) vendorShowLogin(); return; }
     const name = prompt('Enter new column name:');
     if (!name || !name.trim()) return;
     vendorHeaders[activeSheet].push(name.trim());
@@ -11452,7 +12359,7 @@ loadAnalysisState();
 
   // ── Delete Column (auth-gated, with confirm + log + undo) ──
   window.vendorDeleteCol = function(ci) {
-    if (!isLoggedIn()) return;
+    if (!canEditV()) return;
     const hdr = vendorHeaders[activeSheet][ci];
     const colData = vendorData[activeSheet].map(row => row[ci]);
     const nonEmpty = colData.filter(Boolean).length;
@@ -12024,8 +12931,8 @@ loadAnalysisState();
   if (getSiteUser()) {
     gate.classList.add('hidden');
     // Re-apply permissions on page reload for non-admin users
-    if (!sessionStorage.getItem('adminToken') && typeof applyUserPermissions === 'function') {
-      setTimeout(() => applyUserPermissions(getSiteUser()), 200);
+    if (!sessionStorage.getItem('adminToken')) {
+      setTimeout(() => { if (typeof applyUserPermissions === 'function') applyUserPermissions(getSiteUser()); }, 200);
     }
   }
 
@@ -12110,6 +13017,12 @@ loadAnalysisState();
   document.getElementById('gateForgotLink').addEventListener('click', () => {
     forgotForm.style.display = forgotForm.style.display === 'none' ? 'block' : 'none';
     forgotMsg.textContent = '';
+    // Closing the form: switch the webcam off (its light stayed on until the page was closed)
+    if (forgotForm.style.display === 'none' && _camStream) {
+      _camStream.getTracks().forEach(t => t.stop()); _camStream = null;
+      const cw = document.getElementById('gateCamWrap'); if (cw) cw.style.display = 'none';
+      const cb = document.getElementById('gateForgotCamBtn'); if (cb) cb.style.display = '';
+    }
   });
 
   // Open camera
@@ -12215,10 +13128,14 @@ loadAnalysisState();
     sessionStorage.removeItem('userPermissions');
     sessionStorage.removeItem('planEditPerm');
     sessionStorage.removeItem('vendorEditPerm');
+    sessionStorage.removeItem('sitePass');
+    sessionStorage.removeItem('vendorPass');
+    sessionStorage.removeItem('calcChangesPerm');
+    sessionStorage.removeItem('planChangesPerm');
     window._vendorInitialized = false;
     if (typeof exitAdminMode === 'function') exitAdminMode();
     // Reset all tab visibility
-    ['modeCalc','modePlan','modeCell','modeVendor','mode3D'].forEach(id => {
+    ['modeCalc','modePlan','modeCell','modeVendor','mode3D','modePO','modeMslPanel','modeAP','modeCosting'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = '';
     });
@@ -12268,7 +13185,9 @@ loadAnalysisState();
 
   function renderLogs() {
     const listEl = document.getElementById('logList');
-    const filtered = activeFilter === 'all' ? allLogs : allLogs.filter(l => l.type === activeFilter);
+    const filtered = activeFilter === 'all' ? allLogs
+      : activeFilter === 'change' ? allLogs.filter(l => l.type !== 'login' && l.type !== 'deploy')
+      : allLogs.filter(l => l.type === activeFilter);
     if (!filtered.length) {
       listEl.innerHTML = '<div class="log-empty">No activity logs found</div>';
       return;
@@ -12323,7 +13242,7 @@ loadAnalysisState();
     }).join('');
   }
 
-  function escH(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function escH(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML.replace(/"/g, '&quot;'); }
 
   function formatLogTime(ts) {
     if (!ts) return '';
@@ -12359,7 +13278,7 @@ loadAnalysisState();
   let users = [];
 
   function getToken() { return sessionStorage.getItem('adminToken') || ''; }
-  function escH(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function escH(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML.replace(/"/g, '&quot;'); }
 
   window.loadUsers = async function() {
     const body = document.getElementById('umBody');
@@ -12562,7 +13481,7 @@ window.umSwitchTab = function(tab) {
   let permDefaults = { calc: true, calc_changes: false, plan: true, plan_edit: true, plan_changes: false, cell: true, vendor: true, vendor_edit: true, explorer: true, po: true, mslpanel: true, ap: true, costing: false };
 
   function getToken() { return sessionStorage.getItem('adminToken') || ''; }
-  function escH(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function escH(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML.replace(/"/g, '&quot;'); }
 
   window.loadPermissions = async function() {
     const body = document.getElementById('permBody');
@@ -12839,12 +13758,16 @@ window.umSwitchTab = function(tab) {
     if (!confirm('Reset consumption & wastage values to the saved defaults? Your personal changes will be lost.')) return;
     btn.disabled = true; btn.textContent = 'Loading…';
     try {
-      const res = await fetch(WORKER + '/api/consumption-defaults');
+      const res = await fetch(WORKER + '/api/consumption-defaults', { cache: 'no-store' });
       const data = await res.json();
-      if (data.ok && data.modules && data.modules.length > 0) {
+      // Worker returns { defaults: [...modules] } (or { defaults: null } when none saved yet).
+      const saved = Array.isArray(data.defaults) ? data.defaults : (Array.isArray(data.modules) ? data.modules : null);
+      // No shared default saved yet → fall back to the built-in (deployed) consumption sheet.
+      const source = (saved && saved.length) ? saved : (res.ok ? baseModules : null);
+      if (source && source.length > 0) {
         // Replace global modules with the defaults
         modules.length = 0;
-        data.modules.forEach(function(m) { modules.push(m); });
+        JSON.parse(JSON.stringify(source)).forEach(function(m) { modules.push(m); });
         // Clear overrides since we're resetting
         Object.keys(rowOverrides).forEach(function(k) { delete rowOverrides[k]; });
         Object.keys(rowGeneration).forEach(function(k) { delete rowGeneration[k]; });
@@ -12853,13 +13776,8 @@ window.umSwitchTab = function(tab) {
         if (typeof renderControls === 'function') renderControls();
         if (typeof render === 'function') render();
         btn.textContent = 'Reset ✓';
-      } else if (data.ok && (!data.modules || data.modules.length === 0)) {
-        alert('No defaults have been saved yet. Ask the admin to save defaults first.');
-        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Reset to Default';
-        btn.disabled = false;
-        return;
       } else {
-        alert('Error: ' + (data.error || 'Unknown'));
+        alert('Could not load the defaults: ' + (data.error || ('server error ' + res.status)));
       }
       setTimeout(function() { btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Reset to Default'; btn.disabled = false; }, 1500);
     } catch(e) {

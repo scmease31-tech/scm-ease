@@ -130,9 +130,10 @@ async function handleSave(body, env, authHeader) {
   // replace baseModules line
   const newVersion = Date.now();
   const modulesJson = JSON.stringify(newModules);
+  // Function replacements: a string replacement would treat "$&", "$'" or "$$" inside BOM text as patterns
   let updated = html.replace(
     /^const baseModules = \[.*\];$/m,
-    `const baseModules = ${modulesJson};`
+    () => `const baseModules = ${modulesJson};`
   );
   if (updated === html) {
     return jsonResp({ error: 'baseModules pattern not found in index.html — aborting' }, 500);
@@ -142,7 +143,7 @@ async function handleSave(body, env, authHeader) {
   const beforeVer = updated;
   updated = updated.replace(
     /^const _BASE_VERSION = .*?;$/m,
-    `const _BASE_VERSION = ${newVersion};`
+    () => `const _BASE_VERSION = ${newVersion};`
   );
   if (updated === beforeVer) {
     return jsonResp({ error: '_BASE_VERSION pattern not found in index.html — aborting' }, 500);

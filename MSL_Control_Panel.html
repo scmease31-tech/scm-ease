@@ -7,21 +7,29 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{
-    --bg:#14171b;
-    --panel:#1b1f25;
-    --panel-2:#242a32;
-    --panel-3:#2c3340;
-    --line:#3a4150;
-    --line-soft:#2a303a;
-    --ink:#e9ebee;
-    --ink-dim:#8d95a3;
-    --ink-faint:#5c6472;
-    --amber:#f2a93b;
-    --amber-dim:rgba(242,169,59,.14);
-    --red:#e5484d;
-    --red-dim:rgba(229,72,77,.14);
-    --green:#33c481;
-    --green-dim:rgba(51,196,129,.14);
+    /* Light theme (matches the main SCM app): white cards on a light grey page */
+    --bg:#f3f5f1;
+    --panel:#ffffff;
+    --panel-2:#f8faf7;
+    --panel-3:#eef1ec;
+    --line:#e5e7eb;
+    --line-soft:#eef0f2;
+    --ink:#1f2937;
+    --ink-dim:#6b7280;
+    --ink-faint:#7c8594;
+    --amber:#f59e0b;
+    --amber-ink:#a85a06;      /* amber used as TEXT on white (readable) */
+    --amber-dim:rgba(245,158,11,.12);
+    --red:#ef4444;
+    --red-ink:#c62828;
+    --red-dim:rgba(239,68,68,.09);
+    --green:#1a9e76;
+    --green-2:#25d19a;
+    --green-ink:#127a5b;
+    --green-dim:rgba(37,209,154,.13);
+    --radius:12px;
+    --radius-sm:10px;
+    --shadow:0 1px 2px rgba(16,24,40,.05), 0 2px 6px rgba(16,24,40,.05);
     --font-display:"Oswald","Bahnschrift","Arial Narrow",sans-serif;
     --font-mono:"IBM Plex Mono","SF Mono",Consolas,"Liberation Mono",monospace;
     --font-body:"Inter","Segoe UI",Arial,sans-serif;
@@ -30,12 +38,9 @@
 
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);}
-  ::selection{background:var(--amber);color:#14171b;}
+  ::selection{background:rgba(37,209,154,.28);color:var(--ink);}
 
   body{
-    background-image:
-      radial-gradient(circle at 12% 8%, rgba(242,169,59,.05), transparent 45%),
-      radial-gradient(circle at 90% 90%, rgba(51,196,129,.04), transparent 40%);
     min-height:100vh;
     padding-bottom:80px;
   }
@@ -43,21 +48,22 @@
   /* ---------- Header ---------- */
   .topband{
     border-bottom:1px solid var(--line);
-    background:linear-gradient(180deg, #1a1e24, #14171b);
-    padding:28px 32px 22px;
+    background:linear-gradient(180deg, #ffffff, #f8faf7);
+    padding:24px 32px 0;
+    box-shadow:0 1px 0 rgba(16,24,40,.02);
   }
   .eyebrow{
     font-family:var(--font-mono);
     font-size:11px;
     letter-spacing:.22em;
     text-transform:uppercase;
-    color:var(--amber);
+    color:var(--green-ink);
     display:flex;
     align-items:center;
     gap:10px;
     margin-bottom:10px;
   }
-  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber);}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--green-2);box-shadow:0 0 0 3px var(--green-dim);}
   h1{
     font-family:var(--font-display);
     font-weight:600;
@@ -77,6 +83,7 @@
 
   /* ---------- Intake panel ---------- */
   .wrap{max-width:1400px;margin:0 auto;padding:0 32px;}
+  @media (max-width:820px){ .wrap{padding:0 14px;} .topband{padding:18px 14px 0;} }
   .intake{
     display:grid;
     grid-template-columns:1fr 1fr;
@@ -88,23 +95,24 @@
   .slot{
     position:relative;
     background:var(--panel);
-    border:1px dashed var(--line);
-    border-radius:6px;
+    border:1.5px dashed #d1d5db;
+    border-radius:var(--radius);
     padding:20px 22px;
+    box-shadow:var(--shadow);
     display:flex;
     align-items:center;
     gap:16px;
     cursor:pointer;
     transition:border-color .15s, background .15s;
   }
-  .slot:hover{border-color:var(--amber); background:var(--panel-2);}
+  .slot:hover{border-color:var(--green); background:var(--panel-2);}
   .slot.filled{border-style:solid; border-color:var(--green);}
-  .slot.filled .slot-icon{color:var(--green);}
+  .slot.filled .slot-icon{color:var(--green-ink); background:var(--green-dim); border-color:rgba(26,158,118,.3);}
   .slot-icon{
     font-family:var(--font-mono);
     font-size:20px;
     width:42px;height:42px;
-    border-radius:6px;
+    border-radius:var(--radius-sm);
     display:flex;align-items:center;justify-content:center;
     background:var(--panel-2);
     color:var(--ink-faint);
@@ -130,7 +138,7 @@
   .slot-status{
     font-family:var(--font-mono);
     font-size:11px;
-    color:var(--green);
+    color:var(--green-ink);
     flex-shrink:0;
   }
 
@@ -143,28 +151,30 @@
     font-size:12px;
     letter-spacing:.08em;
     text-transform:uppercase;
-    background:var(--amber);
-    color:#191308;
-    border:none;
+    background:var(--green);
+    color:#ffffff;
+    border:1px solid var(--green);
     padding:12px 22px;
-    border-radius:4px;
+    border-radius:var(--radius-sm);
+    box-shadow:0 1px 2px rgba(16,24,40,.08);
     cursor:pointer;
     font-weight:600;
     transition:filter .15s, transform .1s;
   }
-  .btn:hover{filter:brightness(1.08);}
+  .btn:hover{filter:brightness(1.06);}
   .btn:active{transform:translateY(1px);}
-  .btn:disabled{background:var(--panel-3); color:var(--ink-faint); cursor:not-allowed;}
+  .btn:disabled{background:var(--panel-3); border-color:var(--line); color:var(--ink-faint); cursor:not-allowed; box-shadow:none;}
   .btn.ghost{
-    background:transparent;
-    border:1px solid var(--line);
-    color:var(--ink-dim);
+    background:#ffffff;
+    border:1px solid #d1d5db;
+    color:#374151;
+    box-shadow:none;
   }
-  .btn.ghost:hover{border-color:var(--amber); color:var(--amber); filter:none;}
+  .btn.ghost:hover{border-color:var(--green); color:var(--green-ink); filter:none;}
   .btn.small{padding:8px 14px; font-size:11px;}
 
   .msg{
-    font-family:var(--font-mono); font-size:12px; color:var(--red);
+    font-family:var(--font-mono); font-size:12px; color:var(--red-ink);
     display:none;
   }
   .msg.show{display:block;}
@@ -172,18 +182,20 @@
   /* ---------- Dashboard / LED readout ---------- */
   .dash{
     display:grid;
-    grid-template-columns:repeat(4,1fr);
+    grid-template-columns:repeat(5,1fr);
     gap:14px;
     margin-top:28px;
   }
+  @media (max-width:1100px){.dash{grid-template-columns:repeat(3,1fr);}}
   @media (max-width:820px){.dash{grid-template-columns:repeat(2,1fr);}}
   .led{
     background:var(--panel);
     border:1px solid var(--line);
-    border-radius:6px;
+    border-radius:var(--radius);
     padding:16px 18px;
     position:relative;
     overflow:hidden;
+    box-shadow:var(--shadow);
   }
   .led::before{
     content:'';
@@ -197,13 +209,13 @@
   .led-value{
     font-family:var(--font-mono); font-weight:600; font-size:30px;
     color:var(--ink); font-variant-numeric:tabular-nums;
-    text-shadow:0 0 18px rgba(233,235,238,.08);
   }
   .led.amber{--accent:var(--amber);}
   .led.red{--accent:var(--red);}
-  .led.red .led-value{color:var(--red); text-shadow:0 0 18px rgba(229,72,77,.35);}
+  .led.red .led-value{color:var(--red-ink);}
   .led.green{--accent:var(--green);}
-  .led.green .led-value{color:var(--green); text-shadow:0 0 18px rgba(51,196,129,.35);}
+  .led.green .led-value{color:var(--green-ink);}
+  .led.amber.tint .led-value{color:var(--amber-ink);}
   .led-sub{font-family:var(--font-mono); font-size:11px; color:var(--ink-faint); margin-top:4px;}
 
   /* ---------- Toolbar ---------- */
@@ -214,7 +226,7 @@
   .search-box{
     flex:1; min-width:220px;
     display:flex; align-items:center; gap:8px;
-    background:var(--panel); border:1px solid var(--line); border-radius:4px;
+    background:var(--panel); border:1px solid #d1d5db; border-radius:var(--radius-sm);
     padding:9px 12px;
   }
   .search-box svg{color:var(--ink-faint); flex-shrink:0;}
@@ -223,23 +235,24 @@
     font-family:var(--font-mono); font-size:13px; width:100%;
   }
   .search-box input::placeholder{color:var(--ink-faint);}
-  .toolbar-right{display:flex; gap:10px; align-items:center;}
+  .toolbar-right{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
   .scope-chip{
     font-family:var(--font-mono); font-size:11px; color:var(--ink-dim);
-    border:1px solid var(--line); padding:8px 12px; border-radius:4px;
+    border:1px solid var(--line); padding:8px 12px; border-radius:var(--radius-sm); background:var(--panel);
     display:flex; gap:8px; align-items:center;
   }
-  .scope-chip b{color:var(--amber); font-weight:600;}
+  .scope-chip b{color:var(--green-ink); font-weight:600;}
 
   /* ---------- Table ---------- */
   .table-shell{
     background:var(--panel);
     border:1px solid var(--line);
-    border-radius:6px;
+    border-radius:var(--radius);
     overflow:hidden;
+    box-shadow:var(--shadow);
   }
   .table-scroll{overflow-x:auto; max-height:640px; overflow-y:auto;}
-  table{border-collapse:collapse; width:100%; min-width:1180px;}
+  table{border-collapse:collapse; width:100%; min-width:1480px;}
   thead th{
     position:sticky; top:0; z-index:3;
     background:var(--panel-2);
@@ -257,20 +270,20 @@
     user-select:none;
   }
   .th-label:hover{color:var(--ink);}
-  .th-label .arrow{color:var(--amber); font-size:9px; opacity:0;}
+  .th-label .arrow{color:var(--green-ink); font-size:9px; opacity:0;}
   .th-label.sorted .arrow{opacity:1;}
   .th-filter{padding:0 10px 10px;}
   .th-filter input{
-    width:100%; background:var(--panel-3); border:1px solid var(--line-soft);
-    border-radius:3px; padding:6px 8px; color:var(--ink);
+    width:100%; background:#ffffff; border:1px solid var(--line);
+    border-radius:6px; padding:6px 8px; color:var(--ink);
     font-family:var(--font-mono); font-size:11.5px; outline:none;
   }
-  .th-filter input:focus{border-color:var(--amber);}
+  .th-filter input:focus{border-color:var(--green); box-shadow:0 0 0 2px var(--green-dim);}
   .th-filter input::placeholder{color:var(--ink-faint);}
   thead tr:first-child th{border-bottom:none;}
 
   tbody tr{border-bottom:1px solid var(--line-soft); transition:background .1s;}
-  tbody tr:hover{background:rgba(255,255,255,.02);}
+  tbody tr:hover{background:#f7faf8;}
   tbody tr.row-red{box-shadow:inset 3px 0 0 var(--red);}
   tbody tr.row-green{box-shadow:inset 3px 0 0 var(--green);}
   td{
@@ -283,16 +296,16 @@
   td.mono{font-family:var(--font-mono); font-variant-numeric:tabular-nums;}
   td.wrap-cell{white-space:normal; min-width:260px; max-width:360px; line-height:1.4;}
   td.dim{color:var(--ink-dim); font-family:var(--font-mono); font-size:11.5px;}
-  .code{font-family:var(--font-mono); color:var(--amber); font-size:12.5px;}
+  .code{font-family:var(--font-mono); color:var(--amber-ink); font-size:12.5px;}
 
   td.diff-cell{font-weight:600;}
-  td.diff-red{color:var(--red);}
-  td.diff-green{color:var(--green);}
+  td.diff-red{color:var(--red-ink);}
+  td.diff-green{color:var(--green-ink);}
 
   .editable{
-    background:var(--panel-2);
-    border:1px solid var(--line-soft);
-    border-radius:3px;
+    background:#ffffff;
+    border:1px solid #d1d5db;
+    border-radius:6px;
     padding:6px 8px;
     width:96px;
     color:var(--ink);
@@ -302,12 +315,11 @@
     font-variant-numeric:tabular-nums;
     transition:border-color .12s, background .12s;
   }
-  .editable:focus{border-color:var(--amber); background:var(--panel-3);}
+  .editable:focus{border-color:var(--green); background:#ffffff; box-shadow:0 0 0 2px var(--green-dim);}
   .editable.overridden{border-color:var(--amber); box-shadow:0 0 0 1px var(--amber-dim) inset;}
   .override-dot{
     display:inline-block; width:5px; height:5px; border-radius:50%;
     background:var(--amber); margin-left:6px; vertical-align:middle;
-    box-shadow:0 0 5px var(--amber);
   }
 
   .gauge-wrap{width:150px;}
@@ -321,7 +333,7 @@
   }
   .gauge-mark{
     position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--ink);
-    opacity:.55;
+    opacity:.35;
   }
   .gauge-caption{font-family:var(--font-mono); font-size:10px; color:var(--ink-faint); margin-top:5px;}
 
@@ -342,7 +354,7 @@
     color:var(--ink-faint); font-size:10px; transition:transform .12s, color .12s;
   }
   tbody tr.item-row.expanded td:first-child::before{
-    content:'▾'; color:var(--amber);
+    content:'▾'; color:var(--green-ink);
   }
   tr.detail-row td{
     background:var(--panel-2);
@@ -360,18 +372,42 @@
     color:var(--ink-faint); padding:6px 10px; border-bottom:1px solid var(--line-soft);
   }
   table.variant-table td{
-    font-size:12.5px; padding:6px 10px; border-bottom:1px solid rgba(255,255,255,.03); white-space:nowrap;
+    font-size:12.5px; padding:6px 10px; border-bottom:1px solid var(--line-soft); white-space:nowrap;
   }
   table.variant-table td.mono{font-family:var(--font-mono); font-variant-numeric:tabular-nums;}
-  tr.variant-group-row td{color:var(--ink); font-weight:600; background:rgba(242,169,59,.05);}
+  tr.variant-group-row td{color:var(--ink); font-weight:600; background:#fbf7ee;}
   tr.variant-loc-row td{color:var(--ink-dim); padding-left:24px;}
   tr.variant-loc-row td:first-child{padding-left:24px;}
   .reject-badge{
     font-family:var(--font-mono); font-size:9px; letter-spacing:.05em; text-transform:uppercase;
-    color:var(--red); border:1px solid rgba(229,72,77,.4); background:rgba(229,72,77,.1);
-    padding:1px 6px; border-radius:3px; margin-left:8px;
+    color:var(--red-ink); border:1px solid rgba(239,68,68,.35); background:var(--red-dim);
+    padding:1px 6px; border-radius:4px; margin-left:8px;
   }
   .variant-empty{color:var(--ink-faint); font-family:var(--font-mono); font-size:12px; padding:8px 10px;}
+
+  /* ---------- Pending PO link ---------- */
+  .po-bar{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    margin:0 0 12px; padding:9px 14px; border:1px solid var(--line); border-radius:var(--radius-sm); box-shadow:var(--shadow);
+    background:var(--panel); font-family:var(--font-mono); font-size:12px; color:var(--ink-dim); line-height:1.5;
+  }
+  .po-bar b{color:var(--ink); font-weight:600;}
+  .po-bar.po-none{border-color:rgba(245,158,11,.45); background:#fffaf0; color:var(--amber-ink);}
+  .po-pill{
+    display:inline-block; min-width:26px; text-align:center;
+    font-family:var(--font-mono); font-size:11.5px; font-weight:600;
+    color:var(--amber-ink); border:1px solid rgba(245,158,11,.45); background:var(--amber-dim);
+    padding:2px 8px; border-radius:10px; cursor:pointer;
+  }
+  .po-pill:hover{background:rgba(245,158,11,.24);}
+  td.po-zero{color:var(--ink-faint);}
+  .po-covered{font-family:var(--font-mono); font-size:10px; color:var(--green-ink); margin-top:4px; font-weight:400;}
+  .po-section{margin-top:18px;}
+  .po-table-wrap{overflow-x:auto; max-width:100%;}
+  table.variant-table.po-table{max-width:none; min-width:0; width:auto;}
+  table.variant-table.po-table td{color:var(--ink-dim);}
+  table.variant-table.po-table td.po-key{color:var(--amber-ink); font-family:var(--font-mono);}
+  .po-var-qty{color:var(--amber-ink); font-weight:600;}
 
   .footer-note{
     font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);
@@ -383,18 +419,133 @@
     display:inline-block; font-family:var(--font-mono); font-size:10px;
     letter-spacing:.05em; padding:2px 7px; border-radius:3px; text-transform:uppercase;
   }
-  .badge.packing{background:rgba(242,169,59,.14); color:var(--amber);}
-  .badge.raw{background:rgba(229,72,77,.14); color:#ff9a9d;}
-  .badge.consumable{background:rgba(51,196,129,.14); color:var(--green);}
+  .badge.packing{background:var(--amber-dim); color:var(--amber-ink);}
+  .badge.raw{background:var(--red-dim); color:var(--red-ink);}
+  .badge.consumable{background:var(--green-dim); color:var(--green-ink);}
 
   .hidden{display:none !important;}
 
   .spinner{
     width:14px;height:14px;border-radius:50%;
-    border:2px solid rgba(255,255,255,.2); border-top-color:var(--amber);
+    border:2px solid rgba(0,0,0,.12); border-top-color:var(--green);
     animation:spin .7s linear infinite; display:inline-block;
   }
   @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- Page tabs ---------- */
+  .page-tabs{display:flex; gap:4px; margin-top:16px; flex-wrap:wrap;}
+  .page-tab{
+    font-family:var(--font-body); font-size:13px; font-weight:600; color:var(--ink-dim);
+    background:transparent; border:1px solid transparent; border-bottom:none;
+    padding:10px 16px; border-radius:10px 10px 0 0; cursor:pointer; position:relative; top:1px;
+  }
+  .page-tab:hover{color:var(--ink); background:var(--panel-3);}
+  .page-tab.active{color:var(--green-ink); background:var(--bg); border-color:var(--line); }
+  .page-tab.active::after{content:''; position:absolute; left:12px; right:12px; top:0; height:3px; border-radius:0 0 3px 3px; background:var(--green-2);}
+
+  /* ---------- Raw materials tab ---------- */
+  .rm-context{
+    margin-top:22px; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center;
+    font-size:13px; color:var(--ink-dim); background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius); padding:12px 16px; box-shadow:var(--shadow);
+  }
+  .rm-context b{color:var(--ink);}
+  .rm-context .rm-ctx-item{display:inline-flex; gap:6px; align-items:center;}
+  #rmKpis{margin-top:16px;}
+  .rm-filterbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:18px;}
+  .rm-ms-host{display:flex; flex-wrap:wrap; gap:8px;}
+  .rm-search{min-width:220px;}
+  .rm-toolbar{margin-top:12px; justify-content:space-between;}
+  .rm-check-inline{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:#374151; cursor:pointer; padding:6px 4px;}
+  .rm-check-inline input, .rm-table input[type=checkbox], .ms-opt input{accent-color:var(--green); width:15px; height:15px; cursor:pointer;}
+  .rm-hint{margin:0 0 12px; padding:9px 14px; border-radius:var(--radius-sm); background:#fffaf0; border:1px solid rgba(245,158,11,.4); color:var(--amber-ink); font-size:12.5px;}
+
+  /* multi-select dropdown */
+  .ms{position:relative;}
+  .ms-btn{
+    display:inline-flex; align-items:center; gap:8px; background:#ffffff; border:1px solid #d1d5db; border-radius:var(--radius-sm);
+    padding:8px 12px; font-family:var(--font-body); font-size:12.5px; color:var(--ink); cursor:pointer; white-space:nowrap;
+  }
+  .ms-btn:hover, .ms.open .ms-btn{border-color:var(--green);}
+  .ms-btn .ms-label{color:var(--ink-dim); font-weight:500;}
+  .ms-chip{background:var(--panel-3); color:var(--ink); border-radius:999px; padding:2px 9px; font-weight:600; font-size:11.5px; max-width:180px; overflow:hidden; text-overflow:ellipsis;}
+  .ms-chip.on{background:var(--green-dim); color:var(--green-ink);}
+  .ms-chip.none{background:var(--red-dim); color:var(--red-ink);}
+  .ms-caret{color:var(--ink-faint); font-size:10px;}
+  .ms-pop{
+    position:absolute; z-index:30; top:calc(100% + 6px); left:0; min-width:250px; max-width:340px;
+    background:#ffffff; border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 10px 30px rgba(16,24,40,.14);
+    padding:10px;
+  }
+  .ms-pop input.ms-search{width:100%; border:1px solid #d1d5db; border-radius:8px; padding:7px 9px; font-size:12.5px; outline:none; margin-bottom:8px; color:var(--ink); background:#fff;}
+  .ms-pop input.ms-search:focus{border-color:var(--green); box-shadow:0 0 0 2px var(--green-dim);}
+  .ms-actions{display:flex; gap:6px; margin-bottom:6px;}
+  .ms-actions button{flex:1; font-size:11.5px; padding:5px 8px; border-radius:7px; border:1px solid var(--line); background:var(--panel-2); color:#374151; cursor:pointer;}
+  .ms-actions button:hover{border-color:var(--green); color:var(--green-ink);}
+  .ms-list{max-height:260px; overflow-y:auto;}
+  .ms-opt{display:flex; align-items:center; gap:8px; padding:6px 6px; border-radius:7px; font-size:12.5px; color:var(--ink); cursor:pointer;}
+  .ms-opt:hover{background:var(--panel-2);}
+  .ms-opt .ms-opt-label{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .ms-opt .ms-count{color:var(--ink-faint); font-family:var(--font-mono); font-size:11px;}
+  .ms-empty{color:var(--ink-faint); font-size:12px; padding:6px;}
+
+  /* RM table */
+  table.rm-table{min-width:1360px;}
+  .rm-table thead th{text-align:left;}
+  .rm-table th.rm-chk, .rm-table td.rm-chk{width:38px; padding-left:12px; padding-right:4px;}
+  .rm-table th.rm-chk{vertical-align:middle;}
+  .rm-table tbody tr.rm-row{cursor:pointer;}
+  .rm-table tbody tr.rm-row.sel{background:#f2fbf7;}
+  .rm-table tbody tr.rm-row.expanded{background:#f7faf8;}
+  .rm-table tbody tr.rm-row td.rm-group{font-weight:600; position:relative; padding-left:24px;}
+  .rm-table tbody tr.rm-row td.rm-group::before{content:'▸'; position:absolute; left:8px; top:50%; transform:translateY(-50%); color:var(--ink-faint); font-size:10px;}
+  .rm-table tbody tr.rm-row.expanded td.rm-group::before{content:'▾'; color:var(--green-ink);}
+  .rm-table tbody tr.row-short{box-shadow:inset 3px 0 0 var(--red);}
+  .rm-table tbody tr.row-low{box-shadow:inset 3px 0 0 var(--amber);}
+  .rm-table tbody tr.row-ok{box-shadow:inset 3px 0 0 var(--green-2);}
+  .mod-badge{display:inline-block; font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:999px; background:#eef2ff; color:#3949ab; margin:1px 3px 1px 0; white-space:nowrap;}
+  .st-badge{display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; letter-spacing:.02em;}
+  .st-badge.ok{background:var(--green-dim); color:var(--green-ink);}
+  .st-badge.low{background:var(--amber-dim); color:var(--amber-ink);}
+  .st-badge.short{background:var(--red-dim); color:var(--red-ink);}
+  .cover-bar{height:6px; border-radius:3px; background:var(--panel-3); margin-top:5px; width:110px; overflow:hidden;}
+  .cover-bar span{display:block; height:100%; border-radius:3px;}
+  .rm-num-sub{display:block; font-size:10.5px; color:var(--ink-faint); font-family:var(--font-mono); margin-top:2px; font-weight:400;}
+  .rm-detail-cell{background:var(--panel-2); padding:0 !important; white-space:normal !important;}
+  .rm-detail{padding:14px 16px 18px 24px; display:grid; gap:14px;}
+  .rm-card{background:#ffffff; border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; box-shadow:var(--shadow); min-width:0;}
+  .rm-card-title{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:13px; font-weight:700; color:var(--ink); margin-bottom:10px;}
+  .rm-card-title .rm-sub{font-weight:500; color:var(--ink-dim); font-size:12px;}
+  .rm-card-title .rm-tag{font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--green-ink); background:var(--green-dim); border-radius:6px; padding:2px 7px;}
+  .rm-mini-btn{font-size:11px; padding:3px 9px; border-radius:7px; border:1px solid var(--line); background:var(--panel-2); color:#374151; cursor:pointer;}
+  .rm-mini-btn:hover{border-color:var(--green); color:var(--green-ink);}
+  .rm-inner-scroll{overflow-x:auto;}
+  table.rm-inner{border-collapse:collapse; width:100%; min-width:0;}
+  table.rm-inner th{text-align:left; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-dim); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--line); background:var(--panel-2); white-space:nowrap; position:static;}
+  table.rm-inner td{font-size:12.5px; padding:6px 8px; border-bottom:1px solid var(--line-soft); white-space:nowrap; color:var(--ink);}
+  table.rm-inner td.num{font-family:var(--font-mono); font-variant-numeric:tabular-nums; text-align:right;}
+  table.rm-inner th.num{text-align:right;}
+  table.rm-inner tr.si-row td{background:#f4f8f5; font-weight:600;}
+  table.rm-inner tr.var-row.off td{color:var(--ink-faint); text-decoration:line-through;}
+  table.rm-inner tr.var-row.off td.rm-chk, table.rm-inner tr.var-row.off td.keep{text-decoration:none;}
+  table.rm-inner tr.loc-row td{color:var(--ink-dim); font-size:12px;}
+  table.rm-inner tr.loc-row td.loc-name{padding-left:34px;}
+  table.rm-inner tr.po-off td{color:var(--ink-faint);}
+  table.rm-inner tr.po-off td.num{text-decoration:line-through;}
+  table.rm-inner tr.wf-break td{background:#fff4f2;}
+  table.rm-inner tr.wf-break td:first-child{box-shadow:inset 3px 0 0 var(--red);}
+  .wf-yes{color:var(--green-ink); font-weight:600;}
+  .wf-part{color:var(--amber-ink); font-weight:600;}
+  .wf-no{color:var(--red-ink); font-weight:600;}
+  .wf-flag{display:inline-block; margin-left:6px; font-size:10.5px; font-weight:700; color:#ffffff; background:var(--red); border-radius:6px; padding:1px 7px;}
+  .line-pill{display:inline-block; min-width:26px; text-align:center; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; background:#e0f2fe; color:#075985;}
+  .rm-share-note{font-size:11.5px; color:var(--amber-ink); font-weight:500;}
+  .rm-muted{color:var(--ink-faint); font-size:12px;}
+  @media (max-width:820px){
+    .rm-detail{padding:10px 8px 14px 8px;}
+    .rm-search{min-width:160px;}
+    .page-tab{padding:9px 11px; font-size:12px;}
+  }
 
 </style>
 </head>
@@ -402,18 +553,27 @@
 
   <div class="topband">
     <div class="wrap" style="padding:0;">
-      <div class="eyebrow"><span class="dot"></span>MSL CONTROL PANEL &nbsp;·&nbsp; PACKING / LABEL / RFID / MODULE CONSUMABLES</div>
-      <h1>Minimum Stock <span class="thin">Gap Board</span></h1>
-      <div class="subline">
+      <div class="eyebrow"><span class="dot"></span>MSL CONTROL PANEL &nbsp;·&nbsp; <span id="eyebrowScope">PACKING / LABEL / RFID / MODULE CONSUMABLES</span></div>
+      <h1 id="pageTitle">Minimum Stock <span class="thin">Gap Board</span></h1>
+      <div class="subline rm-only hidden" id="rmSubline">
+        Every <b>raw material</b> of the BOM (cells, glass, encapsulant, ribbon, busbar, junction box, RTV, potting, frames, flux, tapes …) for the
+        <b>production plan</b> loaded in Planning vs Stock — required qty, stock (variant-wise, tick / untick live), open purchase orders and the
+        customer-wise waterfall showing which order the stock runs out on. Packing, label and RFID items stay on the first tab.
+      </div>
+      <div class="subline msl-only" id="mslSubline">
         Drop in this week's <b>Minimum Store Stock</b> file and <b>Store Stock Report</b>.
         The board isolates Packing, Label (Backlabel &amp; Barcode/Logo — both UL and Non-UL) and RFID, plus Module Consumables items,
         nets stock across every non-reject location, and flags what's short against minimum — live, editable, exportable.
-        Click any row to see its variant-wise breakdown.
+        Click any row to see its variant-wise breakdown and open purchase orders (linked live from the Pending PO tab).
+      </div>
+      <div class="page-tabs" role="tablist">
+        <button type="button" class="page-tab active" id="tabBtnMsl" data-tab="msl" role="tab">Packing · Label · Consumables (MSL)</button>
+        <button type="button" class="page-tab" id="tabBtnRm" data-tab="rm" role="tab">Raw Materials (Planning-linked)</button>
       </div>
     </div>
   </div>
 
-  <div class="wrap">
+  <div class="wrap" id="tabMsl">
 
     <div class="intake">
       <label class="slot" id="slotMin">
@@ -446,7 +606,7 @@
       <div class="msg" id="loadingMsg" style="color:var(--ink-dim);"></div>
     </div>
 
-    <div id="deployedBanner" style="display:none; margin-top:12px; padding:10px 14px; border:1px solid var(--green); border-radius:6px; background:var(--green-dim); color:var(--green); font-family:var(--font-mono); font-size:12px; line-height:1.5;"></div>
+    <div id="deployedBanner" style="display:none; margin-top:12px; padding:10px 14px; border:1px solid rgba(26,158,118,.4); border-radius:10px; background:#effaf5; color:var(--green-ink); font-family:var(--font-mono); font-size:12px; line-height:1.5;"></div>
 
     <div id="dashboard" class="hidden">
       <div class="dash">
@@ -454,6 +614,7 @@
         <div class="led red"><div class="led-label">Below minimum</div><div class="led-value" id="ledShort">0</div><div class="led-sub" id="ledShortPct">0% of items</div></div>
         <div class="led green"><div class="led-label">At / above minimum</div><div class="led-value" id="ledOk">0</div><div class="led-sub" id="ledOkPct">0% of items</div></div>
         <div class="led amber"><div class="led-label">Total shortfall (units)</div><div class="led-value" id="ledGap">0</div><div class="led-sub">summed across short items</div></div>
+        <div class="led green" title="Items below minimum whose Stock + Open PO quantity reaches the minimum"><div class="led-label">Below min · covered by open PO</div><div class="led-value" id="ledPoCovered">—</div><div class="led-sub" id="ledPoCoveredSub">no Pending PO data</div></div>
       </div>
 
       <div class="toolbar">
@@ -465,8 +626,13 @@
           <span class="scope-chip" id="visibleCount">— of — rows shown</span>
           <button class="btn ghost small" id="btnClearFilters">Clear filters</button>
           <button class="btn small" id="btnExport">Export to Excel (with formulas)</button>
-          <button class="btn small" id="btnDeploy" style="background:var(--green); color:#0b2018; border-color:var(--green); font-weight:600;" title="Publish this gap board to every user — they'll see it when they open the MSL Panel">&#128640; Deploy for all users</button>
+          <button class="btn small" id="btnDeploy" style="background:#0f766e; color:#ffffff; border-color:#0f766e; font-weight:600;" title="Publish this gap board to every user — they'll see it when they open the MSL Panel">&#128640; Deploy for all users</button>
         </div>
+      </div>
+
+      <div class="po-bar" id="poBar">
+        <span id="poBarText">Pending PO link — not read yet.</span>
+        <button class="btn ghost small" id="btnPoRefresh" title="Re-read the Pending PO data saved in this browser and re-link it to the board">&#8635; Refresh PO link</button>
       </div>
 
       <div class="table-shell">
@@ -486,7 +652,8 @@
         <b>Scope</b> — driven by the Store Stock Report: every item whose Category/Sub-Category is Packing (any sub-category), Raw → Backlabel, Raw → Barcode &amp; Logo (UL and Non-UL both included), or Raw → Solar RFID, or Consumable → Module Consumables — whether or not that item also has a row in the Minimum Store Stock file. Items with no minimum-file record show a "no min set" tag and default to 0.<br>
         <b>Combined stock</b> — quantity summed across every location, excluding any location code containing "REJ" (covers REJE U-2 and WH1 U2 REJ style reject lots).<br>
         <b>Editable</b> — Min. Qty. Required and Combined Stock cells can be overridden by hand (marked with an amber dot); Difference recalculates instantly. Export writes live formulas for every cell you haven't touched by hand, and your typed value for the ones you have.<br>
-        <b>Row detail</b> — click any row (outside the editable boxes) to expand its variant-wise breakdown: quantity by Variant Code/Name and location, with reject lots flagged separately.
+        <b>Row detail</b> — click any row (outside the editable boxes) to expand its variant-wise breakdown: quantity by Variant Code/Name and location, with reject lots flagged separately, plus every open purchase order for that item.<br>
+        <b>Open PO link</b> — read live from the Pending PO tab's data saved in this browser. A PO line is linked to an item when its Item Code matches exactly, or its Description matches exactly (ignoring case and extra spaces). Closed / received / cancelled lines and "No PO" placeholder lines are left out. Gap after PO = Combined Stock + Open PO Qty − Min. Qty.
       </div>
     </div>
 
@@ -499,6 +666,65 @@
 
   </div>
 
+  <!-- ============ RAW MATERIALS (Planning-linked) TAB ============ -->
+  <div class="wrap hidden" id="tabRm">
+
+    <div class="table-shell rm-empty hidden" id="rmEmpty">
+      <div class="empty-state">
+        <div class="big">No planning data yet</div>
+        <div class="small" id="rmEmptyText">Open Planning vs Stock and upload the production plan + store stock report (or wait for the shared plan to load) — raw-material requirements come from there.</div>
+        <button type="button" class="btn small" id="rmRetry" style="margin-top:18px;">&#8635; Retry</button>
+      </div>
+    </div>
+
+    <div id="rmMain" class="hidden">
+      <div class="rm-context" id="rmContext"></div>
+
+      <div class="dash" id="rmKpis"></div>
+
+      <div class="rm-filterbar" id="rmFilterBar">
+        <div class="rm-ms-host" id="rmMsHost"></div>
+        <div class="search-box rm-search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="rmSearch" placeholder="Search material, spec, stock item, item code…">
+        </div>
+      </div>
+
+      <div class="toolbar rm-toolbar">
+        <span class="scope-chip" id="rmVisibleCount">— materials shown</span>
+        <span class="scope-chip" id="rmSelCount">0 selected</span>
+        <div class="toolbar-right">
+          <button type="button" class="btn ghost small" id="rmClearFilters">Clear filters</button>
+          <button type="button" class="btn ghost small" id="rmResetVariants" title="Tick every variant of every stock item again (undo all variant removals on this tab)">Reset variant selection</button>
+          <button type="button" class="btn ghost small" id="rmResetPos" title="Count every open PO again (undo all PO exclusions on this tab)">Count all POs</button>
+          <label class="rm-check-inline" title="Export only the rows ticked in the first column"><input type="checkbox" id="rmExportSelOnly"> Selected rows only</label>
+          <button type="button" class="btn small" id="rmExport">Export raw materials to Excel</button>
+          <button type="button" class="btn ghost small" id="rmRefresh" title="Re-read the planning analysis and the Pending PO data">&#8635; Refresh</button>
+        </div>
+      </div>
+
+      <div class="po-bar" id="rmPoBar"><span id="rmPoBarText">Pending PO link — not read yet.</span></div>
+      <div class="rm-hint hidden" id="rmHint"></div>
+
+      <div class="table-shell">
+        <div class="table-scroll rm-scroll">
+          <table class="rm-table" id="rmTable">
+            <thead id="rmHead"></thead>
+            <tbody id="rmBody"></tbody>
+          </table>
+        </div>
+        <div class="no-rows hidden" id="rmNoRows">No materials match the current filters.</div>
+      </div>
+
+      <div class="footer-note">
+        <b>Source</b> — the production plan and BOM consumption from Planning vs Stock (same period as selected there). Packing, label, barcode, sticker, RFID and thermal-ribbon groups are left out — they are on the MSL tab.<br>
+        <b>Required</b> — modules planned in the period × consumption per module (incl. wastage). When you pick customers / lines / module types, it is recalculated from only those customers' orders.<br>
+        <b>Stock</b> — the stock items mapped to the material in Planning (store stock, reject locations excluded). Untick a variant in the row detail to take it out; tick it to add it back. This selection is only for this tab — Planning's own selection is not changed. When one stock item serves several materials it is shared in proportion to their requirement, exactly as in Planning.<br>
+        <b>Open PO</b> — open lines from the Pending PO tab matched to those stock items by exact item code or description. Untick a PO in the row detail to leave it out. Gap after PO = Stock + Open PO − Required. Status: OK = stock covers 100 %, Low = at least 50 %, Short = below 50 %.
+      </div>
+    </div>
+  </div>
+
 <script>
 (function(){
 
@@ -506,6 +732,7 @@
   let minWorkbook = null, minRaw = null;      // raw AOA rows incl header
   let stockWorkbook = null, stockRaw = null;
   let items = [];              // processed rows
+  let exportCols = null;       // column indexes found in the two source files (used to build export formulas)
   let sortState = {col:null, dir:1};
   const colFilters = {};       // colKey -> filter string
   let globalQuery = '';
@@ -523,7 +750,104 @@
     {key:'min',   label:'Min. Qty. Req.',   type:'num'},
     {key:'stock', label:'Combined Stock',   type:'num'},
     {key:'diff',  label:'Difference',       type:'num'},
+    {key:'poQty', label:'Open PO Qty',      type:'num'},
+    {key:'poCount',label:'POs',             type:'num'},
+    {key:'gapPo', label:'Gap after PO',     type:'num'},
   ];
+
+  // ---------------- Pending PO link state ----------------
+  // PO data is written by the Pending PO tab (index.html) to localStorage 'poDataV1' on this same origin.
+  // It is read live (never deployed) and linked to board items by exact item code or exact description.
+  const PO_LSKEY = 'poDataV1';
+  let poRawCache;              // last raw localStorage string read (undefined = never read)
+  let poHasData = false;       // any PO rows saved in this browser at all
+  let poOpenRows = [];         // open PO lines (closed statuses + "No PO" placeholders removed)
+  let poExtraCols = [];        // [{k,label}] extra columns added in the Pending PO tab
+  let poLink = new Map();      // item code -> {rows:[{r,by}], qty, count, poCount, hay}
+  let poMatchedLines = 0;      // distinct open PO lines linked to at least one board item
+  let poReadAt = null;
+  let poLinkedItems = null;    // the items array poLink was built for
+
+  // ==== PO-LINK PURE HELPERS START ====
+  const PO_CLOSED = ['received','short close','shortclose','short-close','shortclosed','cancelled','canceled','closed','complete','completed','paid','rejected','done'];
+  // Numeric quantity from "1,200" / "1 200" / 1200 / "1,20,000 Nos" -> number (0 when not numeric)
+  function poNum(v){
+    const n = poNumOrNull(v);
+    return n===null ? 0 : n;
+  }
+  function poNumOrNull(v){
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    const s = String(v==null?'':v).replace(/[,\s]/g,'');
+    if (!s) return null;
+    const n = parseFloat(s);
+    return isNaN(n) ? null : n;
+  }
+  // Exact-description key: trim, lowercase, collapse whitespace
+  function poNormText(s){ return String(s==null?'':s).trim().toLowerCase().replace(/\s+/g,' '); }
+  // Exact-code key: trim, lowercase
+  function poCodeKey(s){ return String(s==null?'':s).trim().toLowerCase(); }
+  // Loose key for variant compares (letters/digits only)
+  function poVarKey(s){ return String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]/g,''); }
+  function poIsOpenRow(r){
+    if (!r || typeof r !== 'object') return false;
+    const no = String(r.poNo==null?'':r.poNo).trim();
+    if (!no || no==='0') return false;
+    const st = String(r.status==null?'':r.status).trim().toLowerCase();
+    return PO_CLOSED.indexOf(st) < 0;
+  }
+  function poBuildIndex(rows){
+    const byCode = new Map(), byDesc = new Map();
+    (rows||[]).forEach(r=>{
+      const c = poCodeKey(r.itemCode), d = poNormText(r.desc);
+      if (c){ if (!byCode.has(c)) byCode.set(c, []); byCode.get(c).push(r); }
+      if (d){ if (!byDesc.has(d)) byDesc.set(d, []); byDesc.get(d).push(r); }
+    });
+    return {byCode, byDesc};
+  }
+  // -> [{r, by}] where by = 'Item Code' | 'Description' | 'Code + Description'
+  function poMatchItem(index, code, desc){
+    const out = [], seen = new Map();
+    const c = poCodeKey(code), d = poNormText(desc);
+    if (c) (index.byCode.get(c) || []).forEach(r=>{ const m = {r, by:'Item Code'}; seen.set(r, m); out.push(m); });
+    if (d) (index.byDesc.get(d) || []).forEach(r=>{
+      const prev = seen.get(r);
+      if (prev){ prev.by = 'Code + Description'; return; }
+      const m = {r, by:'Description'}; seen.set(r, m); out.push(m);
+    });
+    return out;
+  }
+  // Does a PO row's variant text refer to this stock variant (by code, name, or "code name")?
+  function poVariantMatches(poVariant, vCode, vName){
+    const p = poVarKey(poVariant);
+    if (!p) return false;
+    const c = poVarKey(vCode), n = poVarKey(vName);
+    return (!!c && p===c) || (!!n && p===n) || (!!c && !!n && p===c+n);
+  }
+  // Excel date serial (e.g. 45632) -> "dd-Mon-yyyy"; anything else is returned as text
+  function poFmtDate(v){
+    if (v===null || v===undefined) return '';
+    const s = String(v).trim();
+    if (/^\d{5}(\.\d+)?$/.test(s)){
+      const n = parseFloat(s);
+      if (n > 20000 && n < 80000){
+        const d = new Date(Math.round((n - 25569) * 86400000));
+        const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()];
+        return String(d.getUTCDate()).padStart(2,'0') + '-' + mon + '-' + d.getUTCFullYear();
+      }
+    }
+    return s;
+  }
+  // Summarise matches for one item
+  function poSummarize(matches){
+    let qty = 0; const pos = new Set(); const hay = [];
+    matches.forEach(m=>{
+      qty += poNum(m.r.pendingQty);
+      const no = String(m.r.poNo==null?'':m.r.poNo).trim(); if (no) pos.add(no);
+      hay.push(m.r.poNo, m.r.vendor, m.r.project, m.r.variant);
+    });
+    return {rows:matches, qty, count:matches.length, poCount:pos.size, hay:hay.join(' ').toLowerCase()};
+  }
+  // ==== PO-LINK PURE HELPERS END ====
 
   // ---------------- Helpers ----------------
   function norm(s){ return (s===null||s===undefined) ? '' : String(s).trim().toLowerCase().replace(/[^a-z0-9]/g,''); }
@@ -569,7 +893,7 @@
     const slot = document.getElementById(slotId);
     const input = document.getElementById(inputId);
     slot.addEventListener('click', (e)=>{ if(e.target.tagName!=='INPUT') input.click(); });
-    slot.addEventListener('dragover', (e)=>{ e.preventDefault(); slot.style.borderColor='var(--amber)'; });
+    slot.addEventListener('dragover', (e)=>{ e.preventDefault(); slot.style.borderColor='var(--green)'; });
     slot.addEventListener('dragleave', (e)=>{ slot.style.borderColor=''; });
     slot.addEventListener('drop', (e)=>{
       e.preventDefault(); slot.style.borderColor='';
@@ -653,7 +977,7 @@
     itemRawDetail = {};      // code -> [{variantCode, variantName, location, qty}]
 
     for (const row of stockBody){
-      const code = row[cCode];
+      const code = row[cCode]==null ? '' : String(row[cCode]).trim();
       if (!code) continue;
       const cat = row[cCat], sub = row[cSub];
       if (!(code in catMap)) catMap[code] = {cat, sub, uom: cUom>=0?row[cUom]:null, desc: cDesc>=0?row[cDesc]:null};
@@ -682,11 +1006,12 @@
     if ([mCode,mMin].some(i=>i<0)){
       throw new Error('Minimum Store Stock file is missing an expected column (Item Code / Min. Qty. Required).');
     }
+    exportCols = { cCode, cLoc, cQty, mCode, mMin };
 
     const minMap = {}; // code -> {min, desc, uom}
     for (const row of minBody){
-      const code = row[mCode];
-      if (!code || typeof code !== 'string') continue;
+      const code = row[mCode]==null ? '' : String(row[mCode]).trim();
+      if (!code) continue;
       minMap[code] = {
         min: Number(row[mMin]) || 0,
         desc: mDesc>=0 ? row[mDesc] : null,
@@ -733,12 +1058,90 @@
   // ---------------- Rendering ----------------
   function diffOf(it){ return it.stock - it.min; }
 
+  // ---------------- Pending PO link ----------------
+  const PO_NONE = {rows:[], qty:0, count:0, poCount:0, hay:''};
+  function poOf(it){ return poLink.get(String(it.code)) || PO_NONE; }
+  function gapAfterPoOf(it){ return it.stock + poOf(it).qty - it.min; }
+  function colValue(it, key){
+    switch(key){
+      case 'diff':    return diffOf(it);
+      case 'poQty':   return poOf(it).qty;
+      case 'poCount': return poOf(it).count;
+      case 'gapPo':   return gapAfterPoOf(it);
+      default:        return it[key];
+    }
+  }
+
+  // Read 'poDataV1' from localStorage. Returns true when the data changed since the last read.
+  function readPoStore(force){
+    let raw = null;
+    try { raw = localStorage.getItem(PO_LSKEY); } catch(e){ raw = null; }
+    poReadAt = new Date();
+    if (!force && poRawCache !== undefined && raw === poRawCache) return false;
+    poRawCache = raw;
+    poHasData = false; poOpenRows = []; poExtraCols = [];
+    if (raw){
+      try {
+        const d = JSON.parse(raw);
+        const rows = (d && Array.isArray(d.rows)) ? d.rows : [];
+        poHasData = rows.length > 0;
+        poOpenRows = rows.filter(poIsOpenRow);
+        poExtraCols = (d && Array.isArray(d.extraCols)) ? d.extraCols.filter(c=>c && c.k) : [];
+      } catch(e){ console.warn('MSL: could not read Pending PO data', e); }
+    }
+    return true;
+  }
+
+  // Build the code/description index once and link every board item to its open PO lines.
+  function rebuildPoLink(){
+    poLink = new Map();
+    poMatchedLines = 0;
+    poLinkedItems = items;
+    if (!poOpenRows.length || !items.length) return;
+    const index = poBuildIndex(poOpenRows);
+    const matched = new Set();
+    items.forEach(it=>{
+      const m = poMatchItem(index, it.code, it.desc);
+      if (!m.length) return;
+      m.forEach(x=>matched.add(x.r));
+      poLink.set(String(it.code), poSummarize(m));
+    });
+    poMatchedLines = matched.size;
+  }
+
+  function renderPoBar(){
+    const bar = document.getElementById('poBar'), txt = document.getElementById('poBarText');
+    if (!bar || !txt) return;
+    if (!poHasData){
+      bar.classList.add('po-none');
+      txt.textContent = 'No Pending PO data in this browser — upload the PO files in the Pending PO tab to see open POs here.';
+      return;
+    }
+    bar.classList.remove('po-none');
+    const fmt = n => Number(n).toLocaleString();
+    txt.innerHTML = '&#128279; <b>Linked to Pending PO</b> · ' + fmt(poOpenRows.length) + ' open PO lines in this browser · <b>' +
+      fmt(poMatchedLines) + '</b> matched to <b>' + fmt(poLink.size) + '</b> board items (by exact item code or description)' +
+      (poReadAt ? ' · read ' + escM(poReadAt.toLocaleTimeString()) : '');
+  }
+
+  // Re-read PO data (on focus / storage change / button) and refresh the board if it changed.
+  function refreshPoLink(force){
+    const changed = readPoStore(force);
+    if (changed || force){
+      rebuildPoLink();
+      if (items.length && !document.getElementById('dashboard').classList.contains('hidden')){
+        renderBody(); renderDashboard();
+      }
+    }
+    renderPoBar();
+  }
+
   function catBadge(cat){
     const c = (cat||'').toLowerCase();
     let cls = 'packing';
     if (c==='raw') cls='raw';
     else if (c==='consumable') cls='consumable';
-    return '<span class="badge '+cls+'">'+ (cat||'') +'</span>';
+    return '<span class="badge '+cls+'">'+ escM(cat||'') +'</span>';
   }
 
   function renderHeader(){
@@ -793,14 +1196,14 @@
   function filteredSortedItems(){
     let rows = items.filter(it=>{
       if (globalQuery){
-        const hay = [it.code,it.desc,it.cat,it.sub,it.uom,it.min,it.stock,diffOf(it)].join(' ').toLowerCase();
+        const hay = [it.code,it.desc,it.cat,it.sub,it.uom,it.min,it.stock,diffOf(it),poOf(it).hay].join(' ').toLowerCase();
         if (!hay.includes(globalQuery.toLowerCase())) return false;
       }
       for (const col of COLS){
         const f = colFilters[col.key];
         if (!f) continue;
         if (col.type==='num'){
-          const val = col.key==='diff' ? diffOf(it) : it[col.key];
+          const val = colValue(it, col.key);
           if (!passesNumFilter(val, f)) return false;
         } else {
           const val = (it[col.key]||'').toString().toLowerCase();
@@ -812,8 +1215,8 @@
 
     if (sortState.col){
       rows.sort((a,b)=>{
-        let va = sortState.col==='diff' ? diffOf(a) : a[sortState.col];
-        let vb = sortState.col==='diff' ? diffOf(b) : b[sortState.col];
+        let va = colValue(a, sortState.col);
+        let vb = colValue(b, sortState.col);
         if (typeof va === 'string') va = va.toLowerCase();
         if (typeof vb === 'string') vb = vb.toLowerCase();
         if (va<vb) return -1*sortState.dir;
@@ -839,12 +1242,13 @@
       tr.className = 'item-row ' + (d < 0 ? 'row-red' : 'row-green') + (isExpanded ? ' expanded' : '');
       tr.addEventListener('click', (e)=>{
         if (e.target.closest('input')) return;
+        if (e.target.closest('.po-pill')){ expandedCodes.add(it.code); renderBody(); return; }
         if (expandedCodes.has(it.code)) expandedCodes.delete(it.code);
         else expandedCodes.add(it.code);
         renderBody();
       });
 
-      const tdCode = document.createElement('td'); tdCode.innerHTML = '<span class="code">'+it.code+'</span>';
+      const tdCode = document.createElement('td'); tdCode.innerHTML = '<span class="code">'+escM(it.code)+'</span>';
       const tdDesc = document.createElement('td'); tdDesc.className='wrap-cell'; tdDesc.textContent = it.desc;
       const tdCat  = document.createElement('td'); tdCat.innerHTML = catBadge(it.cat);
       const tdSub  = document.createElement('td'); tdSub.className='dim'; tdSub.textContent = it.sub;
@@ -854,7 +1258,7 @@
       const inpMin = document.createElement('input');
       inpMin.type='number'; inpMin.className='editable'+(it.minEdited?' overridden':'');
       inpMin.value = it.min;
-      inpMin.addEventListener('input', ()=>{
+      inpMin.addEventListener('change', ()=>{
         it.min = parseFloat(inpMin.value)||0;
         it.minEdited = true;
         renderBody(); renderDashboard();
@@ -867,7 +1271,7 @@
       const inpStock = document.createElement('input');
       inpStock.type='number'; inpStock.className='editable'+(it.stockEdited?' overridden':'');
       inpStock.value = it.stock;
-      inpStock.addEventListener('input', ()=>{
+      inpStock.addEventListener('change', ()=>{
         it.stock = parseFloat(inpStock.value)||0;
         it.stockEdited = true;
         renderBody(); renderDashboard();
@@ -882,7 +1286,28 @@
         (d<0? '' : '+') + d.toLocaleString(undefined,{maximumFractionDigits:2}) +
         '<div class="gauge-wrap"><div class="gauge"><div class="gauge-fill" style="width:'+Math.min(100,pct/2)+'%; background:'+(d<0?'var(--red)':'var(--green)')+';"></div><div class="gauge-mark" style="left:50%;"></div></div><div class="gauge-caption">'+ (it.min>0 ? Math.round((it.stock/it.min)*100)+'% of min' : '—') +'</div></div>';
 
-      tr.append(tdCode, tdDesc, tdCat, tdSub, tdUom, tdMin, tdStock, tdDiff);
+      // --- Open PO columns (live from the Pending PO tab's data) ---
+      const po = poOf(it);
+      const fmtN = n => n.toLocaleString(undefined,{maximumFractionDigits:2});
+      const tdPoQty = document.createElement('td');
+      tdPoQty.className = 'mono' + (po.count ? '' : ' po-zero');
+      tdPoQty.textContent = po.count ? fmtN(po.qty) : '—';
+
+      const tdPoCount = document.createElement('td');
+      tdPoCount.className = 'mono' + (po.count ? '' : ' po-zero');
+      if (po.count){
+        tdPoCount.innerHTML = '<span class="po-pill" title="'+escM(po.count+' open PO line'+(po.count>1?'s':'')+' across '+po.poCount+' PO'+(po.poCount>1?'s':'')+' — click to see them')+'">'+po.count+'</span>';
+      } else {
+        tdPoCount.textContent = '—';
+      }
+
+      const gp = gapAfterPoOf(it);
+      const tdGapPo = document.createElement('td');
+      tdGapPo.className = 'diff-cell mono ' + (gp<0?'diff-red':'diff-green');
+      tdGapPo.innerHTML = escM((gp<0? '' : '+') + fmtN(gp)) +
+        ((d<0 && gp>=0) ? '<div class="po-covered">&#10003; covered by open PO</div>' : '');
+
+      tr.append(tdCode, tdDesc, tdCat, tdSub, tdUom, tdMin, tdStock, tdDiff, tdPoQty, tdPoCount, tdGapPo);
       tbody.appendChild(tr);
 
       if (isExpanded){
@@ -897,43 +1322,126 @@
     });
   }
 
+  // Group an item's location rows by variant (code + name), keeping first-seen order.
+  function groupVariants(raw){
+    const groups = {};
+    const order = [];
+    (raw||[]).forEach(r=>{
+      const blankCode = (r.variantCode===null||r.variantCode===undefined||r.variantCode==='');
+      const blankName = (r.variantName===null||r.variantName===undefined||r.variantName==='');
+      const vCode = blankCode ? '—' : r.variantCode;
+      const vName = blankName ? 'No variant' : r.variantName;
+      const key = vCode+'|'+vName;
+      if (!groups[key]){
+        groups[key] = {vCode, vName, rawCode: blankCode ? '' : r.variantCode, rawName: blankName ? '' : r.variantName, rows:[], stock:0, reject:0};
+        order.push(groups[key]);
+      }
+      groups[key].rows.push(r);
+      const q = Number(r.qty) || 0;
+      if (r.isReject) groups[key].reject += q; else groups[key].stock += q;
+    });
+    order.forEach(g=> g.rows.sort((a,b)=> String(a.location||'').localeCompare(String(b.location||''))));
+    return order;
+  }
+
+  // Open PO qty per variant group: {perGroup: Map(group -> {qty,count}), unmatchedQty, unmatchedCount}
+  function poByVariant(groups, po){
+    const perGroup = new Map();
+    let unmatchedQty = 0, unmatchedCount = 0;
+    po.rows.forEach(m=>{
+      const g = groups.find(g=> poVariantMatches(m.r.variant, g.rawCode, g.rawName));
+      if (g){
+        const cur = perGroup.get(g) || {qty:0, count:0};
+        cur.qty += poNum(m.r.pendingQty); cur.count++;
+        perGroup.set(g, cur);
+      } else { unmatchedQty += poNum(m.r.pendingQty); unmatchedCount++; }
+    });
+    return {perGroup, unmatchedQty, unmatchedCount};
+  }
+
+  const PO_DETAIL_COLS = [
+    {k:'poNo', label:'PO No'}, {k:'poDate', label:'PO Date'}, {k:'vendor', label:'Vendor'}, {k:'variant', label:'Variant'},
+    {k:'pendingQty', label:'Pending Qty'}, {k:'uom', label:'UOM'}, {k:'price', label:'Price'}, {k:'currency', label:'Currency'},
+    {k:'project', label:'Project Code'}, {k:'paymentTerm', label:'Payment Term'}, {k:'coo', label:'COO'}, {k:'status', label:'Status'},
+    {k:'source', label:'Source'}
+  ];
+
+  function buildPoDetailHTML(it, po){
+    let html = '<div class="po-section">';
+    if (!poHasData){
+      html += '<div class="detail-title">Open Purchase Orders</div>';
+      html += '<div class="variant-empty">No Pending PO data in this browser — upload the PO files in the Pending PO tab to see open POs here.</div></div>';
+      return html;
+    }
+    if (!po.count){
+      html += '<div class="detail-title">Open Purchase Orders</div>';
+      html += '<div class="variant-empty">No open purchase orders found for this item (checked exact item code and exact description).</div></div>';
+      return html;
+    }
+    const fmtN = n => n.toLocaleString(undefined,{maximumFractionDigits:2});
+    html += '<div class="detail-title">Open Purchase Orders &nbsp;·&nbsp; '+po.count+' line'+(po.count>1?'s':'')+' across '+po.poCount+' PO'+(po.poCount>1?'s':'')+
+            ' &nbsp;·&nbsp; pending '+escM(fmtN(po.qty))+' &nbsp;·&nbsp; gap after PO '+escM(fmtN(gapAfterPoOf(it)))+'</div>';
+    const extra = poExtraCols.filter(c=> !PO_DETAIL_COLS.some(b=>b.k===c.k));
+    html += '<div class="po-table-wrap"><table class="variant-table po-table"><thead><tr>';
+    PO_DETAIL_COLS.forEach(c=>{ html += '<th>'+escM(c.label)+'</th>'; });
+    extra.forEach(c=>{ html += '<th>'+escM(c.label||c.k)+'</th>'; });
+    html += '<th>Matched on</th></tr></thead><tbody>';
+    po.rows.forEach(m=>{
+      const r = m.r;
+      html += '<tr>';
+      PO_DETAIL_COLS.forEach(c=>{
+        let v = r[c.k];
+        if (c.k==='poDate') v = poFmtDate(v);
+        if (c.k==='poNo') html += '<td class="po-key">'+escM(v)+'</td>';
+        else if (c.k==='pendingQty' || c.k==='price') html += '<td class="mono">'+escM(v)+'</td>';
+        else html += '<td>'+escM(v)+'</td>';
+      });
+      extra.forEach(c=>{ html += '<td>'+escM(r[c.k])+'</td>'; });
+      html += '<td>'+escM(m.by)+'</td></tr>';
+    });
+    html += '</tbody></table></div></div>';
+    return html;
+  }
+
   function buildVariantDetailHTML(it){
     const raw = itemRawDetail[it.code] || [];
+    const po = poOf(it);
+    const fmtN = n => n.toLocaleString(undefined,{maximumFractionDigits:2});
+    let html = '<div class="detail-panel">';
+
     if (!raw.length){
-      return '<div class="detail-panel"><div class="variant-empty">No location-level rows found for '+it.code+' in the Store Stock Report.</div></div>';
+      html += '<div class="variant-empty">No location-level rows found for '+escM(it.code)+' in the Store Stock Report.</div>';
+    } else {
+      const groups = groupVariants(raw);
+      const pv = po.count ? poByVariant(groups, po) : null;
+      html += '<div class="detail-title">Variant-wise breakdown &nbsp;·&nbsp; '+escM(it.code)+' — '+ escM(it.desc||'') +'</div>';
+      html += '<table class="variant-table"><thead><tr><th>Variant</th><th>Location</th><th>Quantity</th>'+(po.count?'<th>Open PO Qty</th>':'')+'</tr></thead><tbody>';
+
+      groups.forEach(g=>{
+        const total = g.stock + g.reject;
+        let poCell = '';
+        if (po.count){
+          const v = pv.perGroup.get(g);
+          poCell = '<td class="mono">'+(v ? '<span class="po-var-qty">'+escM(fmtN(v.qty))+'</span> <span style="color:var(--ink-faint); font-weight:400;">('+v.count+' line'+(v.count>1?'s':'')+')</span>' : '<span style="color:var(--ink-faint); font-weight:400;">—</span>')+'</td>';
+        }
+        html += '<tr class="variant-group-row"><td colspan="2">'+escM(g.vCode)+' — '+escM(g.vName)+'</td><td class="mono">'+
+                fmtN(total)+
+                ' <span style="color:var(--ink-faint); font-weight:400;">('+fmtN(g.stock)+' stock'+
+                (g.reject ? ', '+fmtN(g.reject)+' reject' : '')+')</span></td>'+poCell+'</tr>';
+        g.rows.forEach(r=>{
+          html += '<tr class="variant-loc-row"><td></td><td>'+escM(r.location||'—')+(r.isReject?' <span class="reject-badge">Reject</span>':'')+'</td><td class="mono">'+
+                  fmtN(Number(r.qty)||0)+'</td>'+(po.count?'<td></td>':'')+'</tr>';
+        });
+      });
+      if (pv && pv.unmatchedCount){
+        html += '<tr class="variant-loc-row"><td colspan="3" style="padding-left:10px;">Open PO lines not tied to a variant above (PO variant blank or different)</td><td class="mono"><span class="po-var-qty">'+
+                escM(fmtN(pv.unmatchedQty))+'</span> <span style="color:var(--ink-faint);">('+pv.unmatchedCount+' line'+(pv.unmatchedCount>1?'s':'')+')</span></td></tr>';
+      }
+      html += '</tbody></table>';
     }
 
-    // group by variant (code + name)
-    const groups = {};
-    const groupOrder = [];
-    raw.forEach(r=>{
-      const vCode = (r.variantCode===null||r.variantCode===undefined||r.variantCode==='') ? '—' : r.variantCode;
-      const vName = (r.variantName===null||r.variantName===undefined||r.variantName==='') ? 'No variant' : r.variantName;
-      const key = vCode+'|'+vName;
-      if (!groups[key]){ groups[key] = {vCode, vName, rows:[], stock:0, reject:0}; groupOrder.push(key); }
-      groups[key].rows.push(r);
-      if (r.isReject) groups[key].reject += r.qty; else groups[key].stock += r.qty;
-    });
-
-    let html = '<div class="detail-panel">';
-    html += '<div class="detail-title">Variant-wise breakdown &nbsp;·&nbsp; '+it.code+' — '+ (it.desc||'') +'</div>';
-    html += '<table class="variant-table"><thead><tr><th>Variant</th><th>Location</th><th>Quantity</th></tr></thead><tbody>';
-
-    groupOrder.forEach(key=>{
-      const g = groups[key];
-      const total = g.stock + g.reject;
-      html += '<tr class="variant-group-row"><td colspan="2">'+g.vCode+' — '+g.vName+'</td><td class="mono">'+
-              total.toLocaleString(undefined,{maximumFractionDigits:2})+
-              ' <span style="color:var(--ink-faint); font-weight:400;">('+g.stock.toLocaleString(undefined,{maximumFractionDigits:2})+' stock'+
-              (g.reject ? ', '+g.reject.toLocaleString(undefined,{maximumFractionDigits:2})+' reject' : '')+')</span></td></tr>';
-      g.rows.sort((a,b)=> (a.location||'').localeCompare(b.location||''));
-      g.rows.forEach(r=>{
-        html += '<tr class="variant-loc-row"><td></td><td>'+(r.location||'—')+(r.isReject?' <span class="reject-badge">Reject</span>':'')+'</td><td class="mono">'+
-                r.qty.toLocaleString(undefined,{maximumFractionDigits:2})+'</td></tr>';
-      });
-    });
-
-    html += '</tbody></table></div>';
+    html += buildPoDetailHTML(it, po);
+    html += '</div>';
     return html;
   }
 
@@ -949,11 +1457,25 @@
     document.getElementById('ledGap').textContent = gap.toLocaleString(undefined,{maximumFractionDigits:0});
     document.getElementById('ledShortPct').textContent = total? Math.round(shortItems.length/total*100)+'% of items' : '—';
     document.getElementById('ledOkPct').textContent = total? Math.round(okItems.length/total*100)+'% of items' : '—';
+
+    const ledCov = document.getElementById('ledPoCovered'), ledCovSub = document.getElementById('ledPoCoveredSub');
+    if (!poHasData){
+      ledCov.textContent = '—';
+      ledCovSub.textContent = 'no Pending PO data';
+    } else {
+      const covered = shortItems.filter(it=>gapAfterPoOf(it)>=0).length;
+      const stillShort = shortItems.length - covered;
+      ledCov.textContent = covered;
+      ledCovSub.textContent = stillShort + ' still short after open PO';
+    }
   }
 
   function renderAll(){
     document.getElementById('dashboard').classList.remove('hidden');
     document.getElementById('emptyShell').classList.add('hidden');
+    // Re-link only when the PO data or the board itself changed (renderAll also runs on every sort click)
+    if (readPoStore(false) || poLinkedItems !== items) rebuildPoLink();
+    renderPoBar();
     renderHeader();
     renderBody();
     renderDashboard();
@@ -980,53 +1502,203 @@
   // ---------------- Export ----------------
   document.getElementById('btnExport').addEventListener('click', exportToExcel);
 
+  function escM(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function colLetter(n){ // 1-indexed
     let s='';
     while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); }
     return s;
   }
 
-  function exportToExcel(){
+  // Set column widths + an auto-filter over the used range.
+  function finishSheet(ws, widths){
+    ws['!cols'] = widths.map(w=>({wch:w}));
+    if (ws['!ref']) ws['!autofilter'] = {ref: ws['!ref']};
+  }
+
+  // Build the full export workbook (pure apart from reading board state). Returned for testing.
+  function buildExportWorkbook(){
     const wb = XLSX.utils.book_new();
+    // Live formulas need the two source files. A board loaded from the shared deploy has no source
+    // files, so export plain values instead of formulas that point at missing sheets.
+    const withSrc = !!(stockRaw && minRaw && exportCols);
+    const L = i => colLetter(i+1);
+    const rowOf = new Map(); // item code -> its row number on 'MSL Summary'
+    items.forEach((it, idx)=> rowOf.set(String(it.code), idx + 2));
+
+    // Every linked open PO line, in board order (one line can appear under two items if it matches both)
+    const poLines = [];
+    items.forEach(it=>{ poOf(it).rows.forEach(m=> poLines.push({it, m})); });
+    const poFormulas = poLines.length > 0;
 
     // --- Summary sheet ---
-    const header = ['Item Code','Item Description','Category','Sub-Category','UOM','Min. Qty. Required','Combined Stock (Excl. Reject)','Difference (Stock - Min)'];
+    // A Code | B Desc | C Cat | D Sub | E UOM | F Min | G Stock | H Diff | I Open PO Qty | J Gap after PO | K PO Count
+    const header = ['Item Code','Item Description','Category','Sub-Category','UOM','Min. Qty. Required','Combined Stock (Excl. Reject)','Difference (Stock - Min)',
+                    'Open PO Qty','Gap after PO (Stock + Open PO − Min)','PO Count'];
     const aoa = [header];
     items.forEach(it=>{
-      aoa.push([it.code, it.desc, it.cat, it.sub, it.uom, it.min, it.stock, diffOf(it)]);
+      const po = poOf(it);
+      aoa.push([it.code, it.desc, it.cat, it.sub, it.uom, it.min, it.stock, diffOf(it), po.qty, gapAfterPoOf(it), po.count]);
     });
     const wsSummary = XLSX.utils.aoa_to_sheet(aoa);
 
     items.forEach((it, idx)=>{
       const r = idx + 2; // 1-indexed row, +1 for header
+      const po = poOf(it);
       // Min column (F)
-      if (!it.minEdited){
-        wsSummary['F'+r] = {t:'n', f: "IFERROR(INDEX('Min Stock Data'!$G:$G,MATCH(A"+r+",'Min Stock Data'!$A:$A,0)),0)", v: it.min};
+      if (withSrc && !it.minEdited){
+        wsSummary['F'+r] = {t:'n', f: "IFERROR(INDEX('Min Stock Data'!$"+L(exportCols.mMin)+":$"+L(exportCols.mMin)+",MATCH(A"+r+",'Min Stock Data'!$"+L(exportCols.mCode)+":$"+L(exportCols.mCode)+",0)),0)", v: it.min};
       } else {
         wsSummary['F'+r] = {t:'n', v: it.min};
       }
       // Stock column (G)
-      if (!it.stockEdited){
-        wsSummary['G'+r] = {t:'n', f: "SUMIFS('Store Stock Data'!$I:$I,'Store Stock Data'!$C:$C,A"+r+",'Store Stock Data'!$G:$G,\"<>*REJ*\")", v: it.stock};
+      if (withSrc && !it.stockEdited){
+        const q=L(exportCols.cQty), c=L(exportCols.cCode), lc=L(exportCols.cLoc);
+        wsSummary['G'+r] = {t:'n', f: "SUMIFS('Store Stock Data'!$"+q+":$"+q+",'Store Stock Data'!$"+c+":$"+c+",A"+r+",'Store Stock Data'!$"+lc+":$"+lc+",\"<>*REJ*\")", v: it.stock};
       } else {
         wsSummary['G'+r] = {t:'n', v: it.stock};
       }
       // Difference (H) — always a formula off this sheet's own cells
       wsSummary['H'+r] = {t:'n', f: 'G'+r+'-F'+r, v: diffOf(it)};
+      // Open PO Qty (I) / PO Count (K) — summed from the 'Open POs' sheet (column A = item code, H = pending qty)
+      if (poFormulas){
+        wsSummary['I'+r] = {t:'n', f: "SUMIFS('Open POs'!$H:$H,'Open POs'!$A:$A,A"+r+")", v: po.qty};
+        wsSummary['K'+r] = {t:'n', f: "COUNTIFS('Open POs'!$A:$A,A"+r+")", v: po.count};
+      } else {
+        wsSummary['I'+r] = {t:'n', v: 0};
+        wsSummary['K'+r] = {t:'n', v: 0};
+      }
+      // Gap after PO (J)
+      wsSummary['J'+r] = {t:'n', f: 'G'+r+'+I'+r+'-F'+r, v: gapAfterPoOf(it)};
     });
 
-    wsSummary['!cols'] = [{wch:14},{wch:48},{wch:12},{wch:20},{wch:8},{wch:16},{wch:24},{wch:20}];
+    finishSheet(wsSummary, [14,48,12,20,8,16,24,20,14,30,10]);
     XLSX.utils.book_append_sheet(wb, wsSummary, 'MSL Summary');
 
+    // --- Variant-wise sheet: one row per item x variant ---
+    // A Code | B Desc | C Cat | D Sub | E UOM | F Var Code | G Var Name | H Stock | I Reject | J Total | K Min | L Item Gap | M Open PO (variant)
+    const vHeader = ['Item Code','Item Description','Category','Sub-Category','UOM','Variant Code','Variant Name','Stock (Excl. Reject)','Reject Qty','Total',
+                     'Min Qty (item level)','Item Gap (item level)','Open PO Qty (this variant)'];
+    const vAoa = [vHeader];
+    const vFormulas = []; // [rowNumber, summaryRow]
+    items.forEach(it=>{
+      const sr = rowOf.get(String(it.code));
+      const po = poOf(it);
+      const raw = itemRawDetail[it.code] || [];
+      if (!raw.length){
+        vAoa.push([it.code, it.desc, it.cat, it.sub, it.uom, '', '(no stock rows)', 0, 0, 0, it.min, diffOf(it), '']);
+        vFormulas.push([vAoa.length, sr]);
+        return;
+      }
+      const groups = groupVariants(raw);
+      const pv = po.count ? poByVariant(groups, po) : null;
+      groups.forEach(g=>{
+        const v = pv ? pv.perGroup.get(g) : null;
+        vAoa.push([it.code, it.desc, it.cat, it.sub, it.uom, g.rawCode, g.rawName || 'No variant', g.stock, g.reject, g.stock + g.reject,
+                   it.min, diffOf(it), v ? v.qty : '']);
+        vFormulas.push([vAoa.length, sr]);
+      });
+    });
+    const wsVar = XLSX.utils.aoa_to_sheet(vAoa);
+    vFormulas.forEach(([r, sr])=>{
+      wsVar['J'+r] = {t:'n', f:'H'+r+'+I'+r, v: (wsVar['H'+r]||{}).v + (wsVar['I'+r]||{}).v};
+      wsVar['K'+r] = {t:'n', f:"'MSL Summary'!F"+sr, v: (wsVar['K'+r]||{}).v};
+      wsVar['L'+r] = {t:'n', f:"'MSL Summary'!H"+sr, v: (wsVar['L'+r]||{}).v};
+    });
+    finishSheet(wsVar, [14,44,12,20,8,16,30,18,12,12,18,18,22]);
+    XLSX.utils.book_append_sheet(wb, wsVar, 'Variant-wise');
+
+    // --- Location-wise sheet: one row per item x variant x location ---
+    const lAoa = [['Item Code','Item Description','Variant Code','Variant Name','Location','Qty','Reject? (Yes/No)','UOM']];
+    items.forEach(it=>{
+      groupVariants(itemRawDetail[it.code] || []).forEach(g=>{
+        g.rows.forEach(r=>{
+          lAoa.push([it.code, it.desc, g.rawCode, g.rawName || 'No variant', r.location==null?'':r.location, Number(r.qty)||0, r.isReject?'Yes':'No', it.uom]);
+        });
+      });
+    });
+    const wsLoc = XLSX.utils.aoa_to_sheet(lAoa);
+    finishSheet(wsLoc, [14,44,16,30,18,12,16,8]);
+    XLSX.utils.book_append_sheet(wb, wsLoc, 'Location-wise');
+
+    // --- Open POs sheet: one row per linked open PO line ---
+    // Column A (Item Code) and H (Pending Qty) are referenced by the MSL Summary formulas — keep them there.
+    const extra = poExtraCols.filter(c=> !['status','pendingQty','vendor','itemType','moduleType','itemCode','desc','variant','msl','line','project','uom','price','currency','poNo','poDate','paymentTerm','coo','source'].includes(c.k));
+    const pHeader = ['Item Code','Item Description','Item Gap','PO No','PO Date','Vendor','Variant','Pending Qty','UOM','Price','Currency','Project Code',
+                     'Payment Term','COO','Status','Source file','Matched on','PO Item Code','PO Description','Item Type','Module Type','Line Used']
+                    .concat(extra.map(c=>c.label||c.k));
+    const pAoa = [pHeader];
+    poLines.forEach(({it, m})=>{
+      const r = m.r;
+      const qty = poNumOrNull(r.pendingQty);
+      const price = poNumOrNull(r.price);
+      pAoa.push([it.code, it.desc, diffOf(it), r.poNo==null?'':String(r.poNo), poFmtDate(r.poDate), r.vendor||'', r.variant||'',
+                 qty===null ? '' : qty, r.uom||'', price===null ? (r.price||'') : price, r.currency||'', r.project||'',
+                 r.paymentTerm||'', r.coo||'', r.status||'', r.source||'', m.by, r.itemCode||'', r.desc||'', r.itemType||'', r.moduleType||'', r.line||'']
+                .concat(extra.map(c=> r[c.k]==null ? '' : r[c.k])));
+    });
+    if (!poLines.length){
+      pAoa.push([poHasData ? 'No open PO lines matched any item on this board (by exact item code or description).'
+                           : 'No Pending PO data in this browser — upload the PO files in the Pending PO tab, then export again.']);
+    }
+    const wsPo = XLSX.utils.aoa_to_sheet(pAoa);
+    poLines.forEach(({it}, i)=>{
+      const r = i + 2;
+      wsPo['C'+r] = {t:'n', f:"'MSL Summary'!H"+rowOf.get(String(it.code)), v: diffOf(it)};
+    });
+    finishSheet(wsPo, [14,44,12,16,13,30,22,13,8,12,10,16,22,10,14,14,18,14,44,12,14,10].concat(extra.map(()=>16)));
+    XLSX.utils.book_append_sheet(wb, wsPo, 'Open POs');
+
     // --- Raw reference sheets (so the formulas above resolve) ---
-    const wsStore = XLSX.utils.aoa_to_sheet(stockRaw);
-    XLSX.utils.book_append_sheet(wb, wsStore, 'Store Stock Data');
+    if (withSrc){
+      const wsStore = XLSX.utils.aoa_to_sheet(stockRaw);
+      XLSX.utils.book_append_sheet(wb, wsStore, 'Store Stock Data');
 
-    const wsMin = XLSX.utils.aoa_to_sheet(minRaw);
-    XLSX.utils.book_append_sheet(wb, wsMin, 'Min Stock Data');
+      const wsMin = XLSX.utils.aoa_to_sheet(minRaw);
+      XLSX.utils.book_append_sheet(wb, wsMin, 'Min Stock Data');
+    }
+    return wb;
+  }
 
+  // SheetJS (community build) cannot write frozen panes, so patch each sheet's XML in the zip to
+  // freeze row 1. Falls back to a plain write if anything goes wrong.
+  // Optional `patch` (used by the Raw Materials export only): {sheetXml:(sheetIndex0, xml)=>xml, stylesXml:'<styleSheet…>'}
+  // lets the caller add cell styles / conditional formats / validations. Without it the output is unchanged.
+  function freezeHeaderRows(wb, patch){
+    const out = XLSX.write(wb, {bookType:'xlsx', type:'array', compression:true});
+    const zip = XLSX.CFB.read(new Uint8Array(out), {type:'array'});
+    const dec = new TextDecoder(), enc = new TextEncoder();
+    const pane = '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/>';
+    zip.FullPaths.forEach((p, i)=>{
+      const f = zip.FileIndex[i];
+      if (patch && patch.stylesXml && /\/xl\/styles\.xml$/.test(p) && f){
+        const b = enc.encode(patch.stylesXml); f.content = b; f.size = b.length; return;
+      }
+      const sm = /\/xl\/worksheets\/sheet(\d+)\.xml$/.exec(p);
+      if (!sm) return;
+      if (!f || !f.content) return;
+      const xml = dec.decode(f.content instanceof Uint8Array ? f.content : new Uint8Array(f.content));
+      let xml2 = xml.replace(/<sheetView([^>]*?)\/>/, (m, attrs)=> '<sheetView'+attrs+'>'+pane+'</sheetView>');
+      if (patch && patch.sheetXml) xml2 = patch.sheetXml(parseInt(sm[1], 10) - 1, xml2);
+      if (xml2 !== xml){ const b = enc.encode(xml2); f.content = b; f.size = b.length; }
+    });
+    return XLSX.CFB.write(zip, {fileType:'zip', type:'array', compression:true});
+  }
+
+  function exportToExcel(){
+    if (!items.length){ showError('Nothing to export yet — build or load a gap board first.'); return; }
+    refreshPoLink(false); // pick up the latest Pending PO data before writing
+    const wb = buildExportWorkbook();
     const today = new Date().toISOString().slice(0,10);
-    XLSX.writeFile(wb, 'MSL_Gap_Board_'+today+'.xlsx');
+    const filename = 'MSL_Gap_Board_'+today+'.xlsx';
+    let bytes = null;
+    try { bytes = freezeHeaderRows(wb); } catch(e){ console.warn('MSL: freeze panes skipped', e); bytes = null; }
+    if (!bytes){ XLSX.writeFile(wb, filename); return; }
+    const blob = new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
   }
 
   // ---------------- Deploy for all users (shared via the admin worker KV) ----------------
@@ -1063,7 +1735,7 @@
     const by = (deployedMeta && deployedMeta.by) ? deployedMeta.by : 'admin';
     const at = deployedMeta && (deployedMeta.at || deployedMeta._ts);
     const when = at ? new Date(at).toLocaleString() : '';
-    el.innerHTML = '\uD83D\uDCE1 Showing the <b>deployed board shared with all users</b>' + (by ? ' \u00b7 by ' + by : '') + (when ? ' \u00b7 ' + when : '') + '.&nbsp; Upload files above and hit \u201CBuild gap board\u201D to work from your own data instead.';
+    el.innerHTML = '\uD83D\uDCE1 Showing the <b>deployed board shared with all users</b>' + (by ? ' \u00b7 by ' + escM(by) : '') + (when ? ' \u00b7 ' + when : '') + '.&nbsp; Upload files above and hit \u201CBuild gap board\u201D to work from your own data instead.';
     el.style.display = '';
   }
 
@@ -1083,6 +1755,981 @@
   }
 
   document.getElementById('btnDeploy').addEventListener('click', deployBoard);
+
+  // ---------------- Pending PO link: keep it live ----------------
+  document.getElementById('btnPoRefresh').addEventListener('click', ()=> refreshPoLink(true));
+  window.addEventListener('focus', ()=> refreshPoLink(false));
+  window.addEventListener('storage', (e)=>{ if (!e.key || e.key === PO_LSKEY) refreshPoLink(false); });
+  document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) refreshPoLink(false); });
+  // Expose for the parent page (same origin) in case it wants to nudge a refresh after a PO upload.
+  window.mslRefreshPoLink = ()=> refreshPoLink(true);
+
+  // =====================================================================================
+  // ======================  RAW MATERIALS (Planning-linked) TAB  ========================
+  // =====================================================================================
+  // Data comes read-only from the parent page's planning analysis (window.parent.scmGetPlanningData()).
+  // Nothing here writes back to the planning page or to the MSL board above.
+
+  // BOM material groups that the MSL board (first tab) already covers — labels, barcode, stickers, RFID,
+  // packing material and thermal ribbon. Tested against the material GROUP text; edit here to move a group
+  // between the two tabs. ("Junction box" / "RTV (Junction Box+Frame)" and the solder "Ribbon" stay raw.)
+  const RM_EXCLUDE_GROUP_RE = /label|bar\s*code|sticker|rfid|\btags?\b|pallet|packing|packaging|carton|corrugated|(?<!junction\s*)\bbox\b|corner(?!\s*key)|edge\s*board|angle\s*board|strap|stretch|retainer|thermal\s*ribbon/i;
+
+  const RM_TAB_LSKEY = 'mslActiveTabV1';
+  const RM_VAR_LSKEY = 'mslRmVariantSelV1';   // { baseKey|||stockDesc : [excluded variant codes] }  ('' = "no variant" stock)
+  const RM_PO_LSKEY  = 'mslRmPoSelV1';        // { baseKey : [excluded PO line ids] }
+
+  function rmLoadJson(k){ try { const v = JSON.parse(localStorage.getItem(k) || '{}'); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch(e){ return {}; } }
+  function rmSaveJson(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+  let rmModel = null;            // built from the planning data (see rmBuildModel)
+  let rmPlanReadAt = null;
+  let rmVarExcl = rmLoadJson(RM_VAR_LSKEY);
+  let rmPoExcl  = rmLoadJson(RM_PO_LSKEY);
+  const rmExpanded = new Set();  // base keys with the detail open
+  const rmSelected = new Set();  // base keys ticked for "selected rows only" export
+  const rmSort = {col:null, dir:1};
+  let rmQuery = '';
+  let rmActiveTab = 'msl';
+  let rmPoRawCache;              // own copy of the Pending PO read (kept apart from the MSL board's cache)
+  let rmPoOpen = [], rmPoHas = false, rmPoReadAt = null;
+
+  // ---------- small helpers ----------
+  function rmNum(v){ const n = Number(v); return isFinite(n) ? n : 0; }
+  function rmFmt(n){
+    if (n === null || n === undefined || !isFinite(n)) return '—';
+    const a = Math.abs(n);
+    return Number(n).toLocaleString(undefined, {maximumFractionDigits: a >= 1000 ? 0 : (a >= 1 ? 2 : 4)});
+  }
+  function rmFmtSigned(n){ return (n > 0 ? '+' : '') + rmFmt(n); }
+  function rmFmtCons(n){ return Number(n || 0).toLocaleString(undefined, {maximumFractionDigits: 6}); }
+  function rmIsRawGroup(group){ return !RM_EXCLUDE_GROUP_RE.test(String(group == null ? '' : group)); }
+  function rmLineLabel(l){ return l === '' ? '(no line)' : (l === 'OEM' ? 'OEM' : 'Line ' + l); }
+  function rmLineRank(l){ const i = ['A','B','C','D','OEM'].indexOf(String(l).toUpperCase()); return i >= 0 ? i : (l === '' ? 99 : 50); }
+  function rmGetPlanning(){
+    try {
+      const w = window.parent;
+      if (w && typeof w.scmGetPlanningData === 'function') return w.scmGetPlanningData();
+    } catch(e){ /* opened stand-alone / cross-origin */ }
+    return null;
+  }
+  // Per-module consumption incl. wastage — the planning page's own function when available
+  function rmConsOf(P, row){
+    if (P && typeof P.consumption === 'function'){
+      try { const c = Number(P.consumption(row)); if (isFinite(c)) return c; } catch(e){}
+    }
+    if (row && isFinite(Number(row.consumption)) && row.consumption !== '' && row.consumption != null) return Number(row.consumption);
+    return rmNum(row && row.qty) * (1 + rmNum(row && row.wastage) / 100);
+  }
+  // Days in the planning period (inclusive); 0 when the dates are not usable
+  function rmDays(from, to){
+    const p = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim()); return m ? Date.UTC(+m[1], +m[2]-1, +m[3]) : NaN; };
+    const a = p(from), b = p(to);
+    if (isNaN(a) || isNaN(b) || b < a) return 0;
+    return Math.round((b - a) / 86400000) + 1;
+  }
+  function rmPoId(r){ return [r.poNo, r.itemCode, r.desc, r.variant].map(v=> String(v == null ? '' : v).trim().toLowerCase()).join('¦'); }
+
+  // ---------- model ----------
+  // Variants (+ locations) of one mapped stock item, from aggregatedStock. Stock without a variant code
+  // becomes one "No variant" bucket (code '').
+  function rmVariantsOf(a, si){
+    if (!a){
+      const q = si.fullQty != null ? rmNum(si.fullQty) : rmNum(si.qty);
+      return [{code:'', name:'No variant', qty:q, locs:[]}];
+    }
+    const vars = a.variants || {}, names = a.variantNames || {};
+    const list = Object.keys(vars).map(code=> ({code, name: names[code] || '', qty: rmNum(vars[code]), locs:[]}));
+    const sumV = list.reduce((s, v)=> s + v.qty, 0);
+    const rest = rmNum(a.qty) - sumV;
+    if (rest > 1e-9 || !list.length) list.push({code:'', name:'No variant', qty: list.length ? rest : rmNum(a.qty), locs:[]});
+    const byCode = new Map(list.map(v=> [v.code, v]));
+    const locs = a.locs || {};
+    Object.keys(locs).forEach(k=>{
+      const i = k.indexOf('|||');
+      const vc = i < 0 ? '' : k.slice(0, i), loc = i < 0 ? k : k.slice(i + 3);
+      const v = byCode.get(vc) || byCode.get('') || list[0];
+      if (v) v.locs.push({loc: loc || '—', qty: rmNum(locs[k])});
+    });
+    list.forEach(v=> v.locs.sort((x, y)=> y.qty - x.qty));
+    return list;
+  }
+
+  function rmBuildModel(P){
+    const LA = P && P.lastAnalysis;
+    if (!LA || !LA.consolidated || typeof LA.consolidated !== 'object') return null;
+    const agg = P.aggregatedStock || {};
+    const discarded = new Set(Array.isArray(P.discardedMaterials) ? P.discardedMaterials : []);
+    const modNames = {};
+    const consByMod = {};                       // modKey -> { baseKey: consumption per module }
+    (Array.isArray(P.modules) ? P.modules : []).forEach(mod=>{
+      if (!mod || !mod.key) return;
+      modNames[mod.key] = mod.name || mod.key;
+      const t = consByMod[mod.key] = {};
+      (mod.rows || []).forEach(r=>{ const bk = (r.group || '') + '|||' + (r.spec || ''); t[bk] = (t[bk] || 0) + rmConsOf(P, r); });
+    });
+    const byBase = new Map();
+    Object.keys(LA.consolidated).forEach(ck=>{
+      const c = LA.consolidated[ck];
+      if (!c) return;
+      const bk = c.baseMaterialKey || ((c.group || '') + '|||' + (c.spec || ''));
+      if (c.status === 'discarded' || discarded.has(bk) || discarded.has(ck)) return;
+      if (!rmIsRawGroup(c.group)) return;
+      let m = byBase.get(bk);
+      if (!m){
+        m = {key:bk, group:String(c.group || ''), spec:String(c.spec || ''), uom:String(c.uom || ''), usedBy:[], modKeys:[], reqPlan:0, consPer:{}, itemCons:{}, stockRes:null};
+        byBase.set(bk, m);
+      }
+      m.reqPlan += rmNum(c.requiredQty);
+      (c.usedBy || []).forEach(n=>{ if (!m.usedBy.includes(n)) m.usedBy.push(n); });
+      (c.items || []).forEach(it=>{
+        if (!it || !it.modKey) return;
+        if (!m.modKeys.includes(it.modKey)) m.modKeys.push(it.modKey);
+        if (it.modName && !m.usedBy.includes(it.modName)) m.usedBy.push(it.modName);
+        m.itemCons[it.modKey] = (m.itemCons[it.modKey] || 0) + rmNum(it.consumption);
+      });
+      if (c.modKey && !m.modKeys.includes(c.modKey)) m.modKeys.push(c.modKey);
+      if (!m.stockRes && c.stockResult) m.stockRes = c.stockResult;
+    });
+    const materials = [];
+    byBase.forEach(m=>{
+      // consumption per module: BOM rows (P.modules × P.consumption); fall back to the analysis items
+      Object.keys(consByMod).forEach(mk=>{ if (m.key in consByMod[mk]) m.consPer[mk] = consByMod[mk][m.key]; });
+      Object.keys(m.itemCons).forEach(mk=>{ if (!(mk in m.consPer)) m.consPer[mk] = m.itemCons[mk]; });
+      const sr = m.stockRes || {items:[]};
+      m.stockItems = (Array.isArray(sr.items) ? sr.items : []).map(si=>{
+        const a = agg[si.desc] || null;
+        const full = si.fullQty != null ? rmNum(si.fullQty) : rmNum(si.qty);
+        const share = (si.shared && full > 0) ? Math.max(0, Math.min(1, rmNum(si.qty) / full)) : 1;
+        return {desc:String(si.desc == null ? '' : si.desc), code: a ? String(a.code || '') : '', uom: (a && a.uom) || si.uom || m.uom,
+                share, manual: !!si.manual, missing: !a, hasLocs: !!(a && a.locs && Object.keys(a.locs).length), variants: rmVariantsOf(a, si)};
+      });
+      m.poLines = [];
+      m.hay = [m.group, m.spec, m.uom, m.usedBy.join(' ')].concat(m.stockItems.map(si=> si.desc + ' ' + si.code + ' ' +
+              si.variants.map(v=> v.code + ' ' + v.name).join(' '))).join(' ').toLowerCase();
+      materials.push(m);
+    });
+    materials.sort((a, b)=> a.group.localeCompare(b.group) || a.spec.localeCompare(b.spec));
+    const orders = (Array.isArray(LA.customerOrders) ? LA.customerOrders : []).map((o, i)=> ({
+      i, customer:String(o.customer == null ? '' : o.customer).trim(), oa:String(o.oa == null ? '' : o.oa), line:String(o.line == null ? '' : o.line).trim(),
+      modKey:String(o.modKey || ''), qty:rmNum(o.qty), wp:o.wp
+    }));
+    return {materials, orders, modNames, days: rmDays(P.dateFrom, P.dateTo), dateFrom:P.dateFrom || '', dateTo:P.dateTo || '',
+            planSheetName:P.planSheetName || ''};
+  }
+
+  // ---------- Pending PO (own read of 'poDataV1'; reuses the MSL matching helpers) ----------
+  function rmReadPo(force){
+    let raw = null;
+    try { raw = localStorage.getItem(PO_LSKEY); } catch(e){ raw = null; }
+    rmPoReadAt = new Date();
+    if (!force && rmPoRawCache !== undefined && raw === rmPoRawCache) return false;
+    rmPoRawCache = raw; rmPoOpen = []; rmPoHas = false;
+    if (raw){
+      try {
+        const d = JSON.parse(raw);
+        const rows = (d && Array.isArray(d.rows)) ? d.rows : [];
+        rmPoHas = rows.length > 0;
+        rmPoOpen = rows.filter(poIsOpenRow);
+      } catch(e){ console.warn('MSL RM: could not read Pending PO data', e); }
+    }
+    return true;
+  }
+  function rmLinkPo(model){
+    if (!model) return;
+    const index = poBuildIndex(rmPoOpen);
+    model.materials.forEach(m=>{
+      m.poLines = [];
+      if (!rmPoOpen.length) return;
+      const seen = new Set();
+      m.stockItems.forEach(si=>{
+        poMatchItem(index, si.code, si.desc).forEach(x=>{
+          if (seen.has(x.r)) return; seen.add(x.r);
+          m.poLines.push({r:x.r, by:x.by, desc:si.desc, id:rmPoId(x.r)});
+        });
+      });
+    });
+  }
+
+  // ---------- selections (this tab only) ----------
+  function rmVarKey(m, si){ return m.key + '|||' + si.desc; }
+  function rmVarOn(m, si, v){ const ex = rmVarExcl[rmVarKey(m, si)]; return !(ex && ex.indexOf(v.code) >= 0); }
+  function rmSetVariant(m, si, v, on){
+    const k = rmVarKey(m, si);
+    const ex = new Set(rmVarExcl[k] || []);
+    if (on) ex.delete(v.code); else ex.add(v.code);
+    if (ex.size) rmVarExcl[k] = Array.from(ex); else delete rmVarExcl[k];
+    rmSaveJson(RM_VAR_LSKEY, rmVarExcl);
+  }
+  function rmSetAllVariants(m, si, on){
+    const k = rmVarKey(m, si);
+    if (on) delete rmVarExcl[k]; else rmVarExcl[k] = si.variants.map(v=> v.code);
+    rmSaveJson(RM_VAR_LSKEY, rmVarExcl);
+  }
+  function rmResetVariants(){ rmVarExcl = {}; rmSaveJson(RM_VAR_LSKEY, rmVarExcl); }
+  function rmPoOn(m, line){ const ex = rmPoExcl[m.key]; return !(ex && ex.indexOf(line.id) >= 0); }
+  function rmSetPo(m, line, on){
+    const ex = new Set(rmPoExcl[m.key] || []);
+    if (on) ex.delete(line.id); else ex.add(line.id);
+    if (ex.size) rmPoExcl[m.key] = Array.from(ex); else delete rmPoExcl[m.key];
+    rmSaveJson(RM_PO_LSKEY, rmPoExcl);
+  }
+  function rmSetAllPo(m, on){
+    if (on) delete rmPoExcl[m.key]; else rmPoExcl[m.key] = m.poLines.map(l=> l.id);
+    rmSaveJson(RM_PO_LSKEY, rmPoExcl);
+  }
+  function rmResetPos(){ rmPoExcl = {}; rmSaveJson(RM_PO_LSKEY, rmPoExcl); }
+
+  // ---------- multi-select dropdown (reusable; state lives in rmMs[id]) ----------
+  // sel === null  -> everything selected (no filter);  Set -> only those values (empty Set = nothing)
+  const rmMs = {};
+  const RM_MS_DEFS = [
+    {id:'cust',   label:'Customers',      one:'customer', many:'customers'},
+    {id:'line',   label:'Lines',          one:'line',     many:'lines'},
+    {id:'mod',    label:'Module types',   one:'module',   many:'module types'},
+    {id:'status', label:'Status',         one:'status',   many:'statuses'},
+    {id:'group',  label:'Material group', one:'group',    many:'groups'},
+  ];
+  RM_MS_DEFS.forEach(d=>{ rmMs[d.id] = Object.assign({options:[], sel:null, open:false, q:''}, d); });
+  function rmMsSetOptions(id, options){
+    const st = rmMs[id];
+    st.options = options;
+    if (st.sel){
+      const valid = new Set(options.map(o=> o.v));
+      const keep = Array.from(st.sel).filter(v=> valid.has(v));
+      if (st.sel.size && !keep.length) st.sel = null;            // everything picked before has gone -> back to all
+      else if (keep.length >= options.length) st.sel = null;      // all ticked == no filter
+      else st.sel = new Set(keep);                                // (an explicit "none" stays none)
+    }
+  }
+  function rmMsSel(id){ return rmMs[id].sel; }               // null = no filter
+  function rmMsIsOn(st, v){ return !st.sel || st.sel.has(v); }
+  function rmMsToggle(id, v, on){
+    const st = rmMs[id];
+    if (!st.sel) st.sel = new Set(st.options.map(o=> o.v));
+    if (on) st.sel.add(v); else st.sel.delete(v);
+    if (st.sel.size >= st.options.length && st.options.every(o=> st.sel.has(o.v))) st.sel = null;
+  }
+  function rmMsSetAll(id){ rmMs[id].sel = null; }
+  function rmMsClear(id){ rmMs[id].sel = new Set(); }
+  function rmMsChip(st){
+    if (!st.sel) return {text:'All', cls:''};
+    if (!st.sel.size) return {text:'None', cls:'none'};
+    if (st.sel.size === 1){ const v = Array.from(st.sel)[0]; const o = st.options.find(x=> x.v === v); return {text: o ? o.label : String(v), cls:'on'}; }
+    return {text: st.sel.size + ' ' + st.many, cls:'on'};
+  }
+  function rmMsListHTML(id){
+    const st = rmMs[id], q = st.q.trim().toLowerCase();
+    let h = '', shown = 0;
+    st.options.forEach((o, i)=>{
+      if (q && String(o.label).toLowerCase().indexOf(q) < 0) return;
+      shown++;
+      h += '<label class="ms-opt"><input type="checkbox" data-ms-opt="'+id+'" data-i="'+i+'"'+(rmMsIsOn(st, o.v) ? ' checked' : '')+'>'+
+           '<span class="ms-opt-label" title="'+escM(o.label)+'">'+escM(o.label)+'</span>'+(o.count != null ? '<span class="ms-count">'+escM(o.count)+'</span>' : '')+'</label>';
+    });
+    return shown ? h : '<div class="ms-empty">'+(st.options.length ? 'No match' : 'Nothing to choose')+'</div>';
+  }
+  function rmMsHTML(id){
+    const st = rmMs[id], chip = rmMsChip(st);
+    let h = '<div class="ms'+(st.open ? ' open' : '')+'" data-ms="'+id+'">';
+    h += '<button type="button" class="ms-btn" data-ms-toggle="'+id+'"><span class="ms-label">'+escM(st.label)+'</span>'+
+         '<span class="ms-chip '+chip.cls+'" id="rmMsChip_'+id+'">'+escM(chip.text)+'</span><span class="ms-caret">&#9662;</span></button>';
+    if (st.open){
+      h += '<div class="ms-pop">';
+      if (st.options.length > 8) h += '<input type="text" class="ms-search" data-ms-search="'+id+'" placeholder="Search '+escM(st.many)+'…" value="'+escM(st.q)+'">';
+      h += '<div class="ms-actions"><button type="button" data-ms-all="'+id+'">Select all</button><button type="button" data-ms-clear="'+id+'">Clear</button></div>';
+      h += '<div class="ms-list" id="rmMsList_'+id+'">'+rmMsListHTML(id)+'</div></div>';
+    }
+    return h + '</div>';
+  }
+  function rmMsRefreshParts(id){
+    const st = rmMs[id], chip = rmMsChip(st);
+    const c = document.getElementById('rmMsChip_'+id); if (c){ c.textContent = chip.text; c.className = 'ms-chip ' + chip.cls; }
+    const l = document.getElementById('rmMsList_'+id); if (l) l.innerHTML = rmMsListHTML(id);
+  }
+  function rmRenderFilters(){
+    const host = document.getElementById('rmMsHost');
+    if (host) host.innerHTML = RM_MS_DEFS.map(d=> rmMsHTML(d.id)).join('');
+  }
+  function rmSetFilterOptions(){
+    if (!rmModel) return;
+    const count = (arr, key)=>{ const m = new Map(); arr.forEach(o=> m.set(o[key], (m.get(o[key]) || 0) + 1)); return m; };
+    const o = rmModel.orders;
+    const cc = count(o, 'customer'), lc = count(o, 'line'), mc = count(o, 'modKey');
+    rmMsSetOptions('cust', Array.from(cc.keys()).sort((a, b)=> a.localeCompare(b)).map(v=> ({v, label: v || '(blank)', count: cc.get(v) + ' order' + (cc.get(v) > 1 ? 's' : '')})));
+    rmMsSetOptions('line', Array.from(lc.keys()).sort((a, b)=> rmLineRank(a) - rmLineRank(b) || a.localeCompare(b)).map(v=> ({v, label: rmLineLabel(v), count: lc.get(v)})));
+    const mods = Array.from(new Set(Array.from(mc.keys()).concat(...rmModel.materials.map(m=> m.modKeys))));
+    rmMsSetOptions('mod', mods.sort().map(v=> ({v, label: rmModel.modNames[v] || v, count: mc.get(v) || 0})));
+    rmMsSetOptions('status', [{v:'short', label:'Short (< 50%)'}, {v:'low', label:'Low (50–99%)'}, {v:'ok', label:'OK (≥ 100%)'}]);
+    const gc = count(rmModel.materials, 'group');
+    rmMsSetOptions('group', Array.from(gc.keys()).sort((a, b)=> a.localeCompare(b)).map(v=> ({v, label: v || '(blank)', count: gc.get(v)})));
+  }
+
+  // ---------- calculation ----------
+  function rmDemand(){
+    const c = rmMsSel('cust'), l = rmMsSel('line'), mk = rmMsSel('mod');
+    const active = !!(c || l || mk);
+    const orders = !rmModel ? [] : (active ? rmModel.orders.filter(o=> (!c || c.has(o.customer)) && (!l || l.has(o.line)) && (!mk || mk.has(o.modKey))) : rmModel.orders);
+    return {active, orders};
+  }
+  function rmCalc(m, demand){
+    let required = 0;
+    if (demand.active){ demand.orders.forEach(o=>{ const c = m.consPer[o.modKey]; if (c) required += o.qty * c; }); }
+    else required = m.reqPlan;
+    let stock = 0, varsOn = 0, varsAll = 0;
+    m.stockItems.forEach(si=>{
+      let q = 0;
+      si.variants.forEach(v=>{ varsAll++; if (rmVarOn(m, si, v)){ q += v.qty; varsOn++; } });
+      si.selQty = q; si.counted = q * si.share;
+      stock += si.counted;
+    });
+    let po = 0, poOn = 0;
+    m.poLines.forEach(l=>{ if (rmPoOn(m, l)){ po += poNum(l.r.pendingQty); poOn++; } });
+    const cover = required > 0 ? stock / required : null;
+    const status = required <= 0 ? 'ok' : (cover >= 1 ? 'ok' : (cover >= 0.5 ? 'low' : 'short'));
+    const days = (rmModel && rmModel.days > 0 && required > 0) ? stock / (required / rmModel.days) : null;
+    return {required, stock, po, poOn, poAll:m.poLines.length, varsOn, varsAll, gap: stock - required, gapPo: stock + po - required, cover, status, days};
+  }
+  // Rows after all filters (+ KPI base = all filters except Status)
+  function rmRows(){
+    if (!rmModel) return {rows:[], base:[], hiddenNoNeed:0, demand:{active:false, orders:[]}};
+    const demand = rmDemand();
+    const g = rmMsSel('group'), stSel = rmMsSel('status');
+    const q = rmQuery.trim().toLowerCase();
+    let hiddenNoNeed = 0;
+    const base = [];
+    rmModel.materials.forEach((m, idx)=>{
+      const c = rmCalc(m, demand);
+      if (demand.active && c.required <= 0){ hiddenNoNeed++; return; }
+      if (g && !g.has(m.group)) return;
+      if (q && m.hay.indexOf(q) < 0) return;
+      base.push({m, c, idx});
+    });
+    const rows = stSel ? base.filter(r=> stSel.has(r.c.status)) : base.slice();
+    const rank = {short:0, low:1, ok:2};
+    const val = (r, k)=>{
+      switch(k){
+        case 'group': return r.m.group.toLowerCase();
+        case 'spec': return r.m.spec.toLowerCase();
+        case 'uom': return r.m.uom.toLowerCase();
+        case 'usedBy': return r.m.usedBy.join(', ').toLowerCase();
+        case 'status': return rank[r.c.status];
+        case 'cover': return r.c.cover == null ? Infinity : r.c.cover;
+        case 'days': return r.c.days == null ? Infinity : r.c.days;
+        default: return r.c[k];
+      }
+    };
+    if (rmSort.col){
+      rows.sort((a, b)=>{ const va = val(a, rmSort.col), vb = val(b, rmSort.col); return va < vb ? -rmSort.dir : (va > vb ? rmSort.dir : 0); });
+    } else {
+      rows.sort((a, b)=> rank[a.c.status] - rank[b.c.status] || val(a, 'cover') - val(b, 'cover') || a.m.group.localeCompare(b.m.group));
+    }
+    return {rows, base, hiddenNoNeed, demand};
+  }
+  // Customer waterfall for one material: orders (merged per customer/line/module/OA), sorted by line then need
+  function rmWaterfall(m, demand, stock, po){
+    const map = new Map();
+    demand.orders.forEach(o=>{
+      const cons = m.consPer[o.modKey];
+      if (!cons || !(o.qty > 0)) return;
+      const k = o.customer + '\u0001' + o.line + '\u0001' + o.modKey + '\u0001' + o.oa;
+      let e = map.get(k);
+      if (!e){ e = {customer:o.customer, line:o.line, modKey:o.modKey, oa:o.oa, modules:0, cons, need:0}; map.set(k, e); }
+      e.modules += o.qty; e.need += o.qty * cons;
+    });
+    const list = Array.from(map.values()).sort((a, b)=> rmLineRank(a.line) - rmLineRank(b.line) || a.line.localeCompare(b.line) || b.need - a.need || a.customer.localeCompare(b.customer));
+    let cum = 0, breakAt = -1;
+    list.forEach((e, i)=>{
+      e.stockBefore = stock - cum;
+      cum += e.need;
+      e.cum = cum;
+      e.byStock = stock >= cum - 1e-9 ? 'yes' : (e.stockBefore > 1e-9 ? 'part' : 'no');
+      e.withPo = stock + po >= cum - 1e-9 ? 'yes' : (stock + po - (cum - e.need) > 1e-9 ? 'part' : 'no');
+      if (breakAt < 0 && e.byStock !== 'yes') breakAt = i;
+    });
+    return {list, breakAt, total:cum};
+  }
+
+  // ---------- rendering ----------
+  const RM_COLS = [
+    {k:'group', l:'Material group'}, {k:'spec', l:'Specification'}, {k:'uom', l:'UOM'}, {k:'usedBy', l:'Used by'},
+    {k:'required', l:'Required for plan'}, {k:'stock', l:'Stock'}, {k:'po', l:'Open PO Qty'}, {k:'gap', l:'Gap'},
+    {k:'gapPo', l:'Gap after PO'}, {k:'cover', l:'Cover %'}, {k:'status', l:'Status'}, {k:'days', l:'Days of cover'}
+  ];
+  const RM_STATUS_LABEL = {ok:'OK', low:'Low', short:'Short'};
+  let rmLastRows = [];
+
+  function rmShow(){
+    const has = !!rmModel;
+    document.getElementById('rmEmpty').classList.toggle('hidden', has);
+    document.getElementById('rmMain').classList.toggle('hidden', !has);
+  }
+  function rmRenderContext(){
+    const el = document.getElementById('rmContext');
+    if (!el || !rmModel) return;
+    const custs = new Set(rmModel.orders.map(o=> o.customer)).size;
+    const per = (rmModel.dateFrom || rmModel.dateTo)
+      ? escM(rmModel.dateFrom || '?') + ' → ' + escM(rmModel.dateTo || '?') + (rmModel.days ? ' <span class="rm-muted">(' + rmModel.days + ' days)</span>' : '')
+      : '<span class="rm-muted">as selected in Planning (no dates set — days of cover not available)</span>';
+    el.innerHTML =
+      '<span class="rm-ctx-item">&#128197; Period <b>' + per + '</b></span>' +
+      (rmModel.planSheetName ? '<span class="rm-ctx-item">&#128196; Plan <b>' + escM(rmModel.planSheetName) + '</b></span>' : '') +
+      '<span class="rm-ctx-item">&#128101; <b>' + custs + '</b> customers · <b>' + rmModel.orders.length + '</b> orders</span>' +
+      '<span class="rm-ctx-item">&#129521; <b>' + rmModel.materials.length + '</b> raw materials</span>' +
+      (rmPlanReadAt ? '<span class="rm-ctx-item rm-muted">read ' + escM(rmPlanReadAt.toLocaleTimeString()) + '</span>' : '');
+  }
+  function rmRenderKpis(base, demand){
+    const el = document.getElementById('rmKpis'); if (!el) return;
+    const n = base.length;
+    const short = base.filter(r=> r.c.status === 'short'), low = base.filter(r=> r.c.status === 'low');
+    const atRisk = short.concat(low);
+    const covered = atRisk.filter(r=> r.c.gapPo >= 0).length;
+    const custs = new Set(demand.orders.map(o=> o.customer)).size;
+    const mods = demand.orders.reduce((s, o)=> s + o.qty, 0);
+    const pct = k => n ? Math.round(k / n * 100) + '% of materials' : '—';
+    el.innerHTML =
+      '<div class="led amber"><div class="led-label">Materials in plan</div><div class="led-value">' + n + '</div><div class="led-sub">' + custs + ' customers · ' + escM(rmFmt(mods)) + ' modules</div></div>' +
+      '<div class="led red"><div class="led-label">Short (&lt; 50% covered)</div><div class="led-value">' + short.length + '</div><div class="led-sub">' + pct(short.length) + '</div></div>' +
+      '<div class="led amber tint"><div class="led-label">Low (50–99% covered)</div><div class="led-value">' + low.length + '</div><div class="led-sub">' + pct(low.length) + '</div></div>' +
+      '<div class="led green"><div class="led-label">Fully covered by stock</div><div class="led-value">' + (n - atRisk.length) + '</div><div class="led-sub">' + pct(n - atRisk.length) + '</div></div>' +
+      '<div class="led green" title="Short or Low materials whose Stock + counted Open PO reaches the requirement"><div class="led-label">Short/Low · covered by open PO</div><div class="led-value">' +
+        (rmPoHas ? covered : '—') + '</div><div class="led-sub">' + (rmPoHas ? (atRisk.length - covered) + ' still short after open PO' : 'no Pending PO data') + '</div></div>';
+  }
+  function rmRenderPoBar(){
+    const bar = document.getElementById('rmPoBar'), txt = document.getElementById('rmPoBarText');
+    if (!bar || !txt) return;
+    if (!rmPoHas){
+      bar.classList.add('po-none');
+      txt.textContent = 'No Pending PO data in this browser — upload the PO files in the Pending PO tab to see open POs against raw materials.';
+      return;
+    }
+    bar.classList.remove('po-none');
+    const linked = rmModel ? rmModel.materials.filter(m=> m.poLines.length).length : 0;
+    const lines = rmModel ? rmModel.materials.reduce((s, m)=> s + m.poLines.length, 0) : 0;
+    txt.innerHTML = '&#128279; <b>Linked to Pending PO</b> · ' + rmPoOpen.length.toLocaleString() + ' open PO lines in this browser · <b>' + lines.toLocaleString() +
+      '</b> matched to <b>' + linked + '</b> raw materials (by exact item code or description of the mapped stock items)' +
+      (rmPoReadAt ? ' · read ' + escM(rmPoReadAt.toLocaleTimeString()) : '');
+  }
+  function rmRenderHead(rows){
+    const head = document.getElementById('rmHead'); if (!head) return;
+    const allSel = rows.length > 0 && rows.every(r=> rmSelected.has(r.m.key));
+    let h = '<tr><th class="rm-chk" style="padding:12px 4px 10px 12px;"><input type="checkbox" data-act="sel-all" title="Select / unselect all visible rows"'+(allSel ? ' checked' : '')+'></th>';
+    RM_COLS.forEach(c=>{
+      const s = rmSort.col === c.k;
+      h += '<th><div class="th-label'+(s ? ' sorted' : '')+'" data-sort="'+c.k+'">'+escM(c.l)+'<span class="arrow">'+(s ? (rmSort.dir > 0 ? '▲' : '▼') : '▲')+'</span></div></th>';
+    });
+    head.innerHTML = h + '</tr>';
+  }
+  function rmRowHTML(r){
+    const m = r.m, c = r.c, idx = r.idx;
+    const open = rmExpanded.has(m.key), sel = rmSelected.has(m.key);
+    const pct = c.cover == null ? null : c.cover * 100;
+    const barCol = c.status === 'short' ? 'var(--red)' : (c.status === 'low' ? 'var(--amber)' : 'var(--green-2)');
+    let h = '<tr class="rm-row row-'+c.status+(open ? ' expanded' : '')+(sel ? ' sel' : '')+'" data-m="'+idx+'">';
+    h += '<td class="rm-chk"><input type="checkbox" data-act="row-sel" data-m="'+idx+'"'+(sel ? ' checked' : '')+' title="Select this row (for export)"></td>';
+    h += '<td class="rm-group">'+escM(m.group)+'</td>';
+    h += '<td class="wrap-cell">'+escM(m.spec)+'</td>';
+    h += '<td class="dim">'+escM(m.uom)+'</td>';
+    h += '<td>'+m.usedBy.map(n=> '<span class="mod-badge">'+escM(n)+'</span>').join('')+'</td>';
+    h += '<td class="mono">'+escM(rmFmt(c.required))+(rmModel.days > 0 && c.required > 0 ? '<span class="rm-num-sub">'+escM(rmFmt(c.required / rmModel.days))+' / day</span>' : '')+'</td>';
+    h += '<td class="mono">'+escM(rmFmt(c.stock))+(c.varsOn < c.varsAll ? '<span class="rm-num-sub">'+c.varsOn+' of '+c.varsAll+' variants</span>' : '')+
+         (!m.stockItems.length ? '<span class="rm-num-sub">no stock item mapped</span>' : '')+'</td>';
+    h += '<td class="mono'+(c.poAll ? '' : ' po-zero')+'">'+(c.poAll ? escM(rmFmt(c.po))+'<span class="rm-num-sub">'+c.poOn+(c.poOn < c.poAll ? ' of '+c.poAll : '')+' PO line'+(c.poAll > 1 ? 's' : '')+'</span>' : '—')+'</td>';
+    h += '<td class="mono diff-cell '+(c.gap < 0 ? 'diff-red' : 'diff-green')+'">'+escM(rmFmtSigned(c.gap))+'</td>';
+    h += '<td class="mono diff-cell '+(c.gapPo < 0 ? 'diff-red' : 'diff-green')+'">'+escM(rmFmtSigned(c.gapPo))+
+         ((c.gap < 0 && c.gapPo >= 0) ? '<div class="po-covered">&#10003; covered by open PO</div>' : '')+'</td>';
+    h += '<td class="mono">'+(pct == null ? '—' : escM(Math.round(pct) + '%') + '<div class="cover-bar"><span style="width:'+Math.min(100, Math.max(0, pct)).toFixed(1)+'%; background:'+barCol+';"></span></div>')+'</td>';
+    h += '<td><span class="st-badge '+c.status+'">'+RM_STATUS_LABEL[c.status]+'</span></td>';
+    h += '<td class="mono">'+(c.days == null ? '—' : escM(rmFmt(Math.round(c.days * 10) / 10)) + ' d')+'</td>';
+    h += '</tr>';
+    if (open) h += '<tr class="detail-row"><td colspan="'+(RM_COLS.length + 1)+'" class="rm-detail-cell">'+rmDetailHTML(r)+'</td></tr>';
+    return h;
+  }
+
+  function rmStockCardHTML(r){
+    const m = r.m, c = r.c, idx = r.idx;
+    let h = '<div class="rm-card"><div class="rm-card-title"><span class="rm-tag">a</span>Stock-wise<span class="rm-sub">'+escM(rmFmt(c.stock))+' '+escM(m.uom)+' counted · '+
+            c.varsOn+' of '+c.varsAll+' variants ticked</span></div>';
+    if (!m.stockItems.length){
+      return h + '<div class="rm-muted">No stock item is mapped to this material in Planning vs Stock — map it there and it shows up here.</div></div>';
+    }
+    h += '<div class="rm-inner-scroll"><table class="rm-inner"><thead><tr><th class="rm-chk"></th><th>Stock item / variant / location</th><th>Item code</th><th class="num">Qty</th><th class="num">Counted</th></tr></thead><tbody>';
+    m.stockItems.forEach((si, s)=>{
+      const total = si.variants.reduce((a, v)=> a + v.qty, 0);
+      h += '<tr class="si-row"><td class="rm-chk"></td><td style="white-space:normal; min-width:240px;">'+escM(si.desc)+
+           (si.manual ? ' <span class="mod-badge" style="background:#f1f5f9; color:#475569;">manual map</span>' : '')+
+           (si.share < 1 ? ' <span class="rm-share-note" title="This stock item is also mapped to other materials; Planning shares it by requirement">· shared: '+Math.round(si.share * 100)+'% counted here</span>' : '')+
+           '<div style="margin-top:5px; display:flex; gap:6px;"><button type="button" class="rm-mini-btn" data-act="var-all" data-m="'+idx+'" data-s="'+s+'">Include all</button>'+
+           '<button type="button" class="rm-mini-btn" data-act="var-none" data-m="'+idx+'" data-s="'+s+'">Exclude all</button></div></td>'+
+           '<td class="code">'+escM(si.code || '—')+'</td><td class="num">'+escM(rmFmt(si.selQty))+(si.selQty !== total ? ' <span class="rm-muted">/ '+escM(rmFmt(total))+'</span>' : '')+'</td>'+
+           '<td class="num">'+escM(rmFmt(si.counted))+'</td></tr>';
+      si.variants.forEach((v, vi)=>{
+        const on = rmVarOn(m, si, v);
+        h += '<tr class="var-row'+(on ? '' : ' off')+'"><td class="rm-chk"><input type="checkbox" data-act="var" data-m="'+idx+'" data-s="'+s+'" data-v="'+vi+'"'+(on ? ' checked' : '')+' title="Include this variant in Stock"></td>'+
+             '<td style="padding-left:18px;">'+escM(v.code || '—')+' — '+escM(v.name || (v.code ? '' : 'No variant'))+'</td><td></td>'+
+             '<td class="num">'+escM(rmFmt(v.qty))+'</td><td class="num">'+(on ? escM(rmFmt(v.qty * si.share)) : '—')+'</td></tr>';
+        v.locs.forEach(L=>{
+          h += '<tr class="loc-row"><td class="rm-chk"></td><td class="loc-name">&#128205; '+escM(L.loc)+'</td><td></td><td class="num">'+escM(rmFmt(L.qty))+'</td><td></td></tr>';
+        });
+      });
+      if (!si.hasLocs && !si.missing) h += '<tr class="loc-row"><td></td><td class="loc-name rm-muted" colspan="4">Location detail not available — re-run Planning vs Stock to load it.</td></tr>';
+      if (si.missing) h += '<tr class="loc-row"><td></td><td class="loc-name rm-muted" colspan="4">Not in the current store stock report (qty from Planning).</td></tr>';
+    });
+    return h + '</tbody></table></div></div>';
+  }
+  function rmCustomerCardHTML(r, demand){
+    const m = r.m, c = r.c;
+    const wf = rmWaterfall(m, demand, c.stock, c.po);
+    let h = '<div class="rm-card"><div class="rm-card-title"><span class="rm-tag">b</span>Planning customer link<span class="rm-sub">'+wf.list.length+' order line'+(wf.list.length === 1 ? '' : 's')+
+            ' · need '+escM(rmFmt(wf.total))+' '+escM(m.uom)+(demand.active ? ' (filtered)' : '')+
+            (wf.breakAt >= 0 ? ' · stock runs out at #' + (wf.breakAt + 1) : (wf.list.length ? ' · stock covers every order' : ''))+'</span></div>';
+    if (!wf.list.length) return h + '<div class="rm-muted">No customer order in the selected period needs this material.</div></div>';
+    h += '<div class="rm-inner-scroll"><table class="rm-inner"><thead><tr><th>#</th><th>Line</th><th>Customer</th><th>OA</th><th>Module</th><th class="num">Modules in period</th><th class="num">Cons. / module</th>'+
+         '<th class="num">Need</th><th class="num">Cumulative</th><th class="num">Stock left before</th><th>By stock?</th><th>With open PO?</th></tr></thead><tbody>';
+    const yn = s => s === 'yes' ? '<span class="wf-yes">&#10003; Yes</span>' : (s === 'part' ? '<span class="wf-part">◐ Partly</span>' : '<span class="wf-no">&#10007; No</span>');
+    wf.list.forEach((e, i)=>{
+      h += '<tr'+(i === wf.breakAt ? ' class="wf-break"' : '')+'><td class="num">'+(i + 1)+'</td><td><span class="line-pill">'+escM(e.line || '—')+'</span></td>'+
+           '<td style="white-space:normal; min-width:150px;">'+escM(e.customer)+(i === wf.breakAt ? '<span class="wf-flag">stock runs out here</span>' : '')+'</td>'+
+           '<td style="white-space:normal; min-width:140px; max-width:260px;" class="rm-muted">'+escM(e.oa)+'</td><td>'+escM(rmModel.modNames[e.modKey] || e.modKey)+'</td>'+
+           '<td class="num">'+escM(rmFmt(e.modules))+'</td><td class="num">'+escM(rmFmtCons(e.cons))+'</td><td class="num"><b>'+escM(rmFmt(e.need))+'</b></td>'+
+           '<td class="num">'+escM(rmFmt(e.cum))+'</td><td class="num">'+escM(rmFmt(Math.max(0, e.stockBefore)))+'</td><td>'+yn(e.byStock)+'</td><td>'+(rmPoHas ? yn(e.withPo) : '<span class="rm-muted">—</span>')+'</td></tr>';
+    });
+    return h + '</tbody></table></div></div>';
+  }
+  const RM_PO_COLS = [
+    {k:'poNo', l:'PO No'}, {k:'poDate', l:'Date'}, {k:'vendor', l:'Vendor'}, {k:'_item', l:'Stock item'}, {k:'variant', l:'Variant'},
+    {k:'pendingQty', l:'Pending qty', num:1}, {k:'price', l:'Price', num:1}, {k:'currency', l:'Currency'}, {k:'project', l:'Project'}, {k:'status', l:'Status'}, {k:'_by', l:'Matched on'}
+  ];
+  function rmPoCardHTML(r){
+    const m = r.m, c = r.c, idx = r.idx;
+    let h = '<div class="rm-card"><div class="rm-card-title"><span class="rm-tag">c</span>Pending purchase orders<span class="rm-sub">';
+    if (!rmPoHas) return h + '</span></div><div class="rm-muted">No Pending PO data in this browser — upload the PO files in the Pending PO tab to see open POs here.</div></div>';
+    if (!m.poLines.length) return h + '</span></div><div class="rm-muted">No open purchase orders found for the mapped stock items (checked exact item code and exact description).</div></div>';
+    h += c.poOn + ' of ' + c.poAll + ' line' + (c.poAll > 1 ? 's' : '') + ' counted · ' + escM(rmFmt(c.po)) + ' pending · gap after PO ' + escM(rmFmtSigned(c.gapPo)) + '</span>' +
+         '<button type="button" class="rm-mini-btn" data-act="po-all" data-m="'+idx+'">Count all</button><button type="button" class="rm-mini-btn" data-act="po-none" data-m="'+idx+'">Count none</button></div>';
+    h += '<div class="rm-inner-scroll"><table class="rm-inner"><thead><tr><th class="rm-chk"></th>' + RM_PO_COLS.map(k=> '<th'+(k.num ? ' class="num"' : '')+'>'+escM(k.l)+'</th>').join('') + '</tr></thead><tbody>';
+    m.poLines.forEach((L, p)=>{
+      const on = rmPoOn(m, L);
+      h += '<tr'+(on ? '' : ' class="po-off"')+'><td class="rm-chk"><input type="checkbox" data-act="po" data-m="'+idx+'" data-p="'+p+'"'+(on ? ' checked' : '')+' title="Count this PO in Open PO / Gap after PO"></td>';
+      RM_PO_COLS.forEach(k=>{
+        let v = k.k === '_item' ? L.desc : (k.k === '_by' ? L.by : L.r[k.k]);
+        if (k.k === 'poDate') v = poFmtDate(v);
+        if (k.k === 'poNo') h += '<td class="code">'+escM(v)+'</td>';
+        else if (k.k === '_item') h += '<td style="white-space:normal; min-width:180px;">'+escM(v)+'</td>';
+        else h += '<td'+(k.num ? ' class="num"' : '')+'>'+escM(v)+'</td>';
+      });
+      h += '</tr>';
+    });
+    return h + '</tbody></table></div></div>';
+  }
+  function rmDetailHTML(r){
+    const demand = rmDemand();
+    return '<div class="rm-detail">' + rmStockCardHTML(r) + rmCustomerCardHTML(r, demand) + rmPoCardHTML(r) + '</div>';
+  }
+
+  function rmRenderTable(){
+    if (!rmModel){ rmShow(); return; }
+    const res = rmRows();
+    rmLastRows = res.rows;
+    rmRenderHead(res.rows);
+    const body = document.getElementById('rmBody');
+    if (body) body.innerHTML = res.rows.map(rmRowHTML).join('');
+    document.getElementById('rmNoRows').classList.toggle('hidden', res.rows.length > 0);
+    document.getElementById('rmVisibleCount').textContent = res.rows.length + ' of ' + rmModel.materials.length + ' materials shown';
+    document.getElementById('rmSelCount').textContent = rmSelected.size + ' selected';
+    rmRenderKpis(res.base, res.demand);
+    const hint = document.getElementById('rmHint');
+    if (hint){
+      const msgs = [];
+      RM_MS_DEFS.forEach(d=>{ const s = rmMs[d.id].sel; if (s && !s.size) msgs.push('Nothing is ticked in “' + d.label + '” — tick at least one, or click Select all.'); });
+      if (res.hiddenNoNeed) msgs.push(res.hiddenNoNeed + ' material' + (res.hiddenNoNeed > 1 ? 's' : '') + ' with no requirement for the selected customers / lines / module types ' + (res.hiddenNoNeed > 1 ? 'are' : 'is') + ' hidden.');
+      if (!rmModel.orders.length) msgs.push('The planning analysis has no customer orders in the selected period — Required comes from the planning totals only.');
+      hint.textContent = msgs.join('  ');
+      hint.classList.toggle('hidden', !msgs.length);
+    }
+  }
+  function rmRenderAll(){
+    rmShow();
+    if (!rmModel) return;
+    rmRenderContext();
+    rmRenderFilters();
+    rmRenderPoBar();
+    rmRenderTable();
+  }
+
+  // Re-read planning + PO data and rebuild everything (selections / expanded rows survive by key)
+  // force=false (window focus): skip the rebuild when the planning objects are the same as last time, so a click
+  // that brings focus back into the frame is not lost to a re-render.
+  let rmSig = null;
+  function rmPlanSig(P){ return P ? [P.lastAnalysis, P.aggregatedStock, P.modules, P.dateFrom, P.dateTo, (P.discardedMaterials || []).join('')] : null; }
+  function rmRefresh(force){
+    const P = rmGetPlanning();
+    const sig = rmPlanSig(P);
+    if (force !== true && rmModel && sig && rmSig && sig.every((x, i)=> x === rmSig[i])){ rmRefreshPo(); return; }
+    rmSig = sig;
+    rmPlanReadAt = new Date();
+    let model = null;
+    try { model = rmBuildModel(P); } catch(e){ console.error('MSL RM: could not read the planning analysis', e); model = null; }
+    rmModel = model;
+    rmReadPo(true);
+    rmLinkPo(rmModel);
+    if (rmModel){
+      rmSetFilterOptions();
+      const keys = new Set(rmModel.materials.map(m=> m.key));
+      Array.from(rmSelected).forEach(k=>{ if (!keys.has(k)) rmSelected.delete(k); });
+    }
+    rmRenderAll();
+  }
+  function rmRefreshPo(){
+    if (!rmModel) return;
+    if (rmReadPo(false)){ rmLinkPo(rmModel); rmRenderPoBar(); rmRenderTable(); }
+  }
+
+  // ---------- events ----------
+  function rmMaterialOf(el){ return rmModel ? rmModel.materials[parseInt(el.getAttribute('data-m'), 10)] : null; }
+  function rmAction(act, el){
+    if (!rmModel) return;
+    const m = rmMaterialOf(el);
+    const si = m && el.getAttribute('data-s') != null ? m.stockItems[parseInt(el.getAttribute('data-s'), 10)] : null;
+    switch(act){
+      case 'sel-all':
+        rmLastRows.forEach(r=>{ if (el.checked) rmSelected.add(r.m.key); else rmSelected.delete(r.m.key); }); break;
+      case 'row-sel':
+        if (!m) return; if (el.checked) rmSelected.add(m.key); else rmSelected.delete(m.key); break;
+      case 'var': {
+        if (!si) return; const v = si.variants[parseInt(el.getAttribute('data-v'), 10)]; if (!v) return;
+        rmSetVariant(m, si, v, !!el.checked); break; }
+      case 'var-all': if (si) rmSetAllVariants(m, si, true); break;
+      case 'var-none': if (si) rmSetAllVariants(m, si, false); break;
+      case 'po': {
+        if (!m) return; const L = m.poLines[parseInt(el.getAttribute('data-p'), 10)]; if (!L) return;
+        rmSetPo(m, L, !!el.checked); break; }
+      case 'po-all': if (m) rmSetAllPo(m, true); break;
+      case 'po-none': if (m) rmSetAllPo(m, false); break;
+      default: return;
+    }
+    rmRenderTable();
+  }
+  (function rmWire(){
+    const body = document.getElementById('rmBody'), head = document.getElementById('rmHead'), host = document.getElementById('rmMsHost');
+    body.addEventListener('change', e=>{ const t = e.target; if (t && t.getAttribute && t.getAttribute('data-act')) rmAction(t.getAttribute('data-act'), t); });
+    body.addEventListener('click', e=>{
+      const t = e.target; if (!t || !t.closest) return;
+      const b = t.closest('button[data-act]');
+      if (b){ e.stopPropagation(); rmAction(b.getAttribute('data-act'), b); return; }
+      if (t.closest('input,label,a,button,.rm-detail-cell')) return;
+      const tr = t.closest('tr.rm-row'); if (!tr) return;
+      const m = rmMaterialOf(tr); if (!m) return;
+      if (rmExpanded.has(m.key)) rmExpanded.delete(m.key); else rmExpanded.add(m.key);
+      rmRenderTable();
+    });
+    head.addEventListener('change', e=>{ const t = e.target; if (t && t.getAttribute && t.getAttribute('data-act') === 'sel-all') rmAction('sel-all', t); });
+    head.addEventListener('click', e=>{
+      const t = e.target && e.target.closest ? e.target.closest('[data-sort]') : null; if (!t) return;
+      const k = t.getAttribute('data-sort');
+      if (rmSort.col === k) rmSort.dir *= -1; else { rmSort.col = k; rmSort.dir = 1; }
+      rmRenderTable();
+    });
+    host.addEventListener('click', e=>{
+      const t = e.target; if (!t || !t.closest) return;
+      const tg = t.closest('[data-ms-toggle]'), all = t.closest('[data-ms-all]'), clr = t.closest('[data-ms-clear]');
+      if (tg){
+        const id = tg.getAttribute('data-ms-toggle'), was = rmMs[id].open;
+        RM_MS_DEFS.forEach(d=>{ rmMs[d.id].open = false; });
+        rmMs[id].open = !was;
+        rmRenderFilters();
+        if (rmMs[id].open){ const s = host.querySelector('[data-ms-search="'+id+'"]'); if (s) s.focus(); }
+        return;
+      }
+      if (all || clr){
+        const id = (all || clr).getAttribute(all ? 'data-ms-all' : 'data-ms-clear');
+        if (all) rmMsSetAll(id); else rmMsClear(id);
+        rmMsRefreshParts(id); rmRenderTable();
+      }
+    });
+    host.addEventListener('change', e=>{
+      const t = e.target; if (!t || !t.getAttribute) return;
+      const id = t.getAttribute('data-ms-opt'); if (!id) return;
+      const o = rmMs[id].options[parseInt(t.getAttribute('data-i'), 10)]; if (!o) return;
+      rmMsToggle(id, o.v, !!t.checked);
+      rmMsRefreshParts(id); rmRenderTable();
+    });
+    host.addEventListener('input', e=>{
+      const t = e.target; if (!t || !t.getAttribute) return;
+      const id = t.getAttribute('data-ms-search'); if (!id) return;
+      rmMs[id].q = t.value;
+      const l = document.getElementById('rmMsList_'+id); if (l) l.innerHTML = rmMsListHTML(id);
+    });
+    document.addEventListener('click', e=>{
+      if (!RM_MS_DEFS.some(d=> rmMs[d.id].open)) return;
+      const t = e.target; if (t && t.closest && t.closest('.ms')) return;
+      RM_MS_DEFS.forEach(d=>{ rmMs[d.id].open = false; });
+      rmRenderFilters();
+    });
+    document.getElementById('rmSearch').addEventListener('input', e=>{ rmQuery = e.target.value; rmRenderTable(); });
+    document.getElementById('rmClearFilters').addEventListener('click', ()=>{
+      RM_MS_DEFS.forEach(d=>{ rmMs[d.id].sel = null; rmMs[d.id].q = ''; rmMs[d.id].open = false; });
+      rmQuery = ''; document.getElementById('rmSearch').value = '';
+      rmRenderFilters(); rmRenderTable();
+    });
+    document.getElementById('rmResetVariants').addEventListener('click', ()=>{ rmResetVariants(); rmRenderTable(); });
+    document.getElementById('rmResetPos').addEventListener('click', ()=>{ rmResetPos(); rmRenderTable(); });
+    document.getElementById('rmRefresh').addEventListener('click', ()=> rmRefresh(true));
+    document.getElementById('rmRetry').addEventListener('click', ()=> rmRefresh(true));
+    document.getElementById('rmExport').addEventListener('click', rmExportToExcel);
+    try {
+      const w = window.parent;
+      if (w && w !== window && typeof w.addEventListener === 'function'){
+        w.addEventListener('scmPlanningUpdated', ()=>{ if (rmActiveTab === 'rm') rmRefresh(true); });
+      }
+    } catch(e){ /* stand-alone */ }
+    window.addEventListener('focus', ()=>{ if (rmActiveTab === 'rm') rmRefresh(false); });
+    window.addEventListener('storage', e=>{ if (rmActiveTab === 'rm' && (!e.key || e.key === PO_LSKEY)) rmRefreshPo(); });
+  })();
+
+  // ---------- page tabs ----------
+  function setPageTab(tab){
+    rmActiveTab = tab === 'rm' ? 'rm' : 'msl';
+    const isRm = rmActiveTab === 'rm';
+    document.getElementById('tabMsl').classList.toggle('hidden', isRm);
+    document.getElementById('tabRm').classList.toggle('hidden', !isRm);
+    document.getElementById('tabBtnMsl').classList.toggle('active', !isRm);
+    document.getElementById('tabBtnRm').classList.toggle('active', isRm);
+    document.getElementById('mslSubline').classList.toggle('hidden', isRm);
+    document.getElementById('rmSubline').classList.toggle('hidden', !isRm);
+    document.getElementById('eyebrowScope').textContent = isRm ? 'RAW MATERIALS · LINKED TO PLANNING' : 'PACKING / LABEL / RFID / MODULE CONSUMABLES';
+    document.getElementById('pageTitle').innerHTML = isRm ? 'Raw Materials <span class="thin">Plan vs Stock</span>' : 'Minimum Stock <span class="thin">Gap Board</span>';
+    try { localStorage.setItem(RM_TAB_LSKEY, rmActiveTab); } catch(e){}
+    if (isRm) rmRefresh(true);
+  }
+  document.getElementById('tabBtnMsl').addEventListener('click', ()=> setPageTab('msl'));
+  document.getElementById('tabBtnRm').addEventListener('click', ()=> setPageTab('rm'));
+
+  // ---------- Raw-materials Excel export (formula-based) ----------
+  // Light cell styles / conditional colours / 1-0 drop-downs are added by patching the xlsx zip
+  // (the SheetJS community build cannot write styles itself) — see rmStylesXml / rmSheetPatcher.
+  function rmBuildExportWorkbook(opts){
+    opts = opts || {};
+    if (!rmModel) return null;
+    const res = rmRows();
+    const demand = res.demand;
+    let list = res.rows.map(r=> ({m:r.m, c:r.c}));
+    if (opts.selectedOnly) list = rmModel.materials.filter(m=> rmSelected.has(m.key)).map(m=> ({m, c:rmCalc(m, demand)}));
+    const inDemand = new Set(demand.orders.map(o=> o.i));
+    const days = rmModel.days;
+    const wb = XLSX.utils.book_new();
+    const id = i => 'RM-' + String(i + 1).padStart(3, '0');
+    const matName = m => m.group + ' — ' + m.spec;
+
+    // --- detail sheets first (the summary formulas point at them) ---
+    // RM Variants: A Key | B Material | C Stock item | D Item code | E Variant code | F Variant name | G Qty | H Share | I Qty × share | J Include
+    const vA = [['Key','Material','Stock item','Item code','Variant code','Variant name','Qty','Share of item','Qty × share','Include (1/0)']];
+    // RM Locations: A Key | B Material | C Stock item | D Variant | E Location | F Qty
+    const lA = [['Key','Material','Stock item','Variant','Location','Qty']];
+    // RM Customer Need: A Line | B Customer | C OA | D Module | E Modules in period | F Material | G Cons/module | H Required | I Count | J Key
+    const nA = [['Line','Customer','OA','Module','Modules in period','Material','Consumption / module','Required','Count (1/0)','Key']];
+    // RM Open POs: A Key | B Material | C PO No | D Date | E Vendor | F Variant | G Pending Qty | H Price | I Currency | J Project | K Status | L Count | M Stock item | N Item code | O Matched on
+    const pA = [['Key','Material','PO No','Date','Vendor','Variant','Pending Qty','Price','Currency','Project','Status','Count (1/0)','Stock item','Item code','Matched on']];
+    const needRows = new Map();    // material index -> count of need rows
+    list.forEach(({m}, i)=>{
+      const k = id(i);
+      m.stockItems.forEach(si=>{
+        si.variants.forEach(v=>{
+          vA.push([k, matName(m), si.desc, si.code, v.code, v.name || (v.code ? '' : 'No variant'), v.qty, si.share, v.qty * si.share, rmVarOn(m, si, v) ? 1 : 0]);
+          v.locs.forEach(L=> lA.push([k, matName(m), si.desc, v.code ? (v.code + (v.name ? ' — ' + v.name : '')) : 'No variant', L.loc, L.qty]));
+        });
+      });
+      rmModel.orders.forEach(o=>{
+        const cons = m.consPer[o.modKey];
+        if (!cons || !(o.qty > 0)) return;
+        nA.push([rmLineLabel(o.line), o.customer, o.oa, rmModel.modNames[o.modKey] || o.modKey, o.qty, matName(m), cons, o.qty * cons, (!demand.active || inDemand.has(o.i)) ? 1 : 0, k]);
+        needRows.set(i, (needRows.get(i) || 0) + 1);
+      });
+      m.poLines.forEach(L=>{
+        const r = L.r, qty = poNumOrNull(r.pendingQty), price = poNumOrNull(r.price);
+        pA.push([k, matName(m), r.poNo == null ? '' : String(r.poNo), poFmtDate(r.poDate), r.vendor || '', r.variant || '', qty === null ? 0 : qty,
+                 price === null ? (r.price || '') : price, r.currency || '', r.project || '', r.status || '', rmPoOn(m, L) ? 1 : 0, L.desc, r.itemCode || '', L.by]);
+      });
+    });
+    const wsV = XLSX.utils.aoa_to_sheet(vA);
+    for (let r = 2; r <= vA.length; r++) wsV['I'+r] = {t:'n', f:'G'+r+'*H'+r, v: vA[r-1][8]};
+    const wsN = XLSX.utils.aoa_to_sheet(nA);
+    for (let r = 2; r <= nA.length; r++) wsN['H'+r] = {t:'n', f:'E'+r+'*G'+r, v: nA[r-1][7]};
+    const wsL = XLSX.utils.aoa_to_sheet(lA);
+    const wsP = XLSX.utils.aoa_to_sheet(pA);
+
+    // --- RM Summary ---
+    // A Key | B Group | C Spec | D UOM | E Used by | F Required | G Stock | H Open PO | I Gap | J Gap after PO | K Cover % | L Status | M Daily need | N Days of cover
+    const sA = [['Key','Material group','Specification','UOM','Used by','Required for plan','Stock (ticked variants)','Open PO Qty (counted)','Gap (Stock − Required)',
+                 'Gap after PO (Stock + PO − Required)','Cover %','Status','Daily need','Days of cover']];
+    list.forEach(({m, c}, i)=>{
+      sA.push([id(i), m.group, m.spec, m.uom, m.usedBy.join(', '), c.required, c.stock, c.po, c.gap, c.gapPo, c.cover == null ? 0 : c.cover,
+               RM_STATUS_LABEL[c.status], days > 0 ? c.required / days : '', c.days == null ? '' : c.days]);
+    });
+    const wsS = XLSX.utils.aoa_to_sheet(sA);
+    list.forEach(({c}, i)=>{
+      const r = i + 2;
+      if (needRows.get(i)) wsS['F'+r] = {t:'n', f:"SUMIFS('RM Customer Need'!$H:$H,'RM Customer Need'!$J:$J,A"+r+",'RM Customer Need'!$I:$I,1)", v:c.required};
+      wsS['G'+r] = {t:'n', f:"SUMIFS('RM Variants'!$I:$I,'RM Variants'!$A:$A,A"+r+",'RM Variants'!$J:$J,1)", v:c.stock};
+      wsS['H'+r] = {t:'n', f:"SUMIFS('RM Open POs'!$G:$G,'RM Open POs'!$A:$A,A"+r+",'RM Open POs'!$L:$L,1)", v:c.po};
+      wsS['I'+r] = {t:'n', f:'G'+r+'-F'+r, v:c.gap};
+      wsS['J'+r] = {t:'n', f:'G'+r+'+H'+r+'-F'+r, v:c.gapPo};
+      wsS['K'+r] = {t:'n', f:'IFERROR(G'+r+'/F'+r+',0)', v:c.cover == null ? 0 : c.cover};
+      wsS['L'+r] = {t:'s', f:'IF(F'+r+'<=0,"OK",IF(K'+r+'>=1,"OK",IF(K'+r+'>=0.5,"Low","Short")))', v:RM_STATUS_LABEL[c.status]};
+      if (days > 0){
+        wsS['M'+r] = {t:'n', f:'F'+r+'/'+days, v:c.required / days};
+        wsS['N'+r] = c.days == null ? {t:'s', f:'IFERROR(G'+r+'/M'+r+',"")', v:''} : {t:'n', f:'IFERROR(G'+r+'/M'+r+',"")', v:c.days};
+      }
+    });
+    if (!list.length) XLSX.utils.sheet_add_aoa(wsS, [['', opts.selectedOnly ? 'No rows are selected — tick rows in the first column, or untick “Selected rows only”.' : 'No materials match the current filters.']], {origin:'A2'});
+
+    finishSheet(wsS, [9,26,46,8,22,16,18,18,18,22,10,9,12,13]);
+    finishSheet(wsV, [9,40,44,14,14,26,13,11,13,12]);
+    finishSheet(wsL, [9,40,44,26,22,12]);
+    finishSheet(wsN, [10,30,40,16,14,40,16,14,11,9]);
+    finishSheet(wsP, [9,40,16,13,28,16,13,11,10,14,12,11,40,14,16]);
+    XLSX.utils.book_append_sheet(wb, wsS, 'RM Summary');
+    XLSX.utils.book_append_sheet(wb, wsV, 'RM Variants');
+    XLSX.utils.book_append_sheet(wb, wsL, 'RM Locations');
+    XLSX.utils.book_append_sheet(wb, wsN, 'RM Customer Need');
+    XLSX.utils.book_append_sheet(wb, wsP, 'RM Open POs');
+
+    // --- Read me ---
+    const fil = [];
+    RM_MS_DEFS.forEach(d=>{ const s = rmMs[d.id].sel; if (s) fil.push(d.label + ': ' + (s.size ? Array.from(s).map(v=>{ const o = rmMs[d.id].options.find(x=> x.v === v); return o ? o.label : v; }).join(', ') : 'none')); });
+    if (rmQuery.trim()) fil.push('Search: ' + rmQuery.trim());
+    const rd = [
+      ['Raw materials vs production plan — how this file works'],
+      ['Exported ' + new Date().toLocaleString() + ' from the MSL Control Panel (Raw Materials tab). Period: ' + (rmModel.dateFrom || '?') + ' to ' + (rmModel.dateTo || '?') + (days ? ' (' + days + ' days)' : '') + '.'],
+      ['Rows: ' + (opts.selectedOnly ? 'only the rows you selected' : 'the rows shown on screen') + ' (' + list.length + ' materials). Filters: ' + (fil.length ? fil.join(' · ') : 'none') + '.'],
+      [''],
+      ['The yellow 1 / 0 columns are switches. 1 = count it, 0 = leave it out. Change them and every total recalculates.'],
+      ['• RM Variants → "Include (1/0)": put 0 to take a stock variant out of Stock, 1 to add it back.'],
+      ['• RM Open POs → "Count (1/0)": put 0 to ignore a purchase order line in Open PO / Gap after PO.'],
+      ['• RM Customer Need → "Count (1/0)": put 0 to remove a customer order from Required (orders outside the screen filter start at 0).'],
+      [''],
+      ['RM Summary columns'],
+      ['• Required for plan = sum of the counted customer needs (modules in period × consumption per module, wastage included).'],
+      ['• Stock = sum of "Qty × share" of the included variants. Share is below 100% only when one stock item serves several materials (split by requirement, as in Planning).'],
+      ['• Open PO Qty = pending qty of the counted PO lines. Gap = Stock − Required. Gap after PO = Stock + Open PO − Required.'],
+      ['• Cover % = Stock ÷ Required. Status: OK = 100% or more, Low = 50–99%, Short = below 50%.'],
+      ['• Days of cover = Stock ÷ daily need (Required ÷ days in the planning period).'],
+      ['• Key (RM-001 …) links each material across the sheets — do not change it.'],
+      [''],
+      ['RM Locations lists where each variant is stored (reject locations are already excluded). No prices are used, so no money values are shown.'],
+    ];
+    const wsR = XLSX.utils.aoa_to_sheet(rd);
+    wsR['!cols'] = [{wch:130}];
+    XLSX.utils.book_append_sheet(wb, wsR, 'Read me');
+    wb.__rmRows = {summary:sA.length, variants:vA.length, locations:lA.length, need:nA.length, pos:pA.length, readme:rd.length};
+    return wb;
+  }
+
+  // Styles for the RM export (cellXfs index → see RM_XF)
+  const RM_XF = {hdr:1, num:2, pct:3, sw:4, key:5, title:6, cons:7, body:8, hdrSw:9, num1:10, bold:11};
+  function rmStylesXml(){
+    const font = (b, sz, rgb)=> '<font>'+(b ? '<b/>' : '')+'<sz val="'+sz+'"/><color rgb="'+rgb+'"/><name val="Calibri"/><family val="2"/></font>';
+    const fill = rgb => '<fill><patternFill patternType="solid"><fgColor rgb="'+rgb+'"/><bgColor indexed="64"/></patternFill></fill>';
+    const xf = (numFmt, fontId, fillId, borderId, extra)=> '<xf numFmtId="'+numFmt+'" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" xfId="0"'+
+      (numFmt ? ' applyNumberFormat="1"' : '')+(fontId ? ' applyFont="1"' : '')+(fillId ? ' applyFill="1"' : '')+(borderId ? ' applyBorder="1"' : '')+(extra ? ' applyAlignment="1">'+extra+'</xf>' : '/>');
+    const dxf = (rgb, bg, b)=> '<dxf><font>'+(b ? '<b/>' : '')+'<color rgb="'+rgb+'"/></font>'+(bg ? '<fill><patternFill patternType="solid"><bgColor rgb="'+bg+'"/></patternFill></fill>' : '')+'</dxf>';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.000000"/><numFmt numFmtId="166" formatCode="#,##0.0"/></numFmts>' +
+      '<fonts count="6">' + font(0, 11, 'FF1F2937') + font(1, 11, 'FF1F2937') + font(1, 11, 'FF92400E') + font(0, 10, 'FF9CA3AF') + font(1, 14, 'FF127A5B') + font(0, 11, 'FF374151') + '</fonts>' +
+      '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + fill('FFE3F5EE') + fill('FFFFF4D6') + fill('FFF8FAF7') + '</fills>' +
+      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF1A9E76"/></bottom><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="12">' +
+        xf(0, 0, 0, 0) +                                                     // 0 default
+        xf(0, 1, 2, 1, '<alignment vertical="center"/>') +                   // 1 header
+        xf(164, 0, 0, 0) +                                                   // 2 #,##0.00
+        xf(9, 0, 0, 0) +                                                     // 3 0%
+        xf(0, 2, 3, 0, '<alignment horizontal="center"/>') +                 // 4 1/0 switch
+        xf(0, 3, 4, 0) +                                                     // 5 key
+        xf(0, 4, 0, 0) +                                                     // 6 title
+        xf(165, 0, 0, 0) +                                                   // 7 consumption
+        xf(0, 5, 0, 0, '<alignment wrapText="1" vertical="top"/>') +         // 8 read-me text
+        xf(0, 2, 3, 1, '<alignment horizontal="center" vertical="center"/>') + // 9 switch header
+        xf(166, 0, 0, 0) +                                                   // 10 #,##0.0
+        xf(0, 1, 0, 0) +                                                     // 11 bold
+      '</cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+      '<dxfs count="5">' + dxf('FFB91C1C', 'FFFDE8E8', 1) + dxf('FF92400E', 'FFFFF4D6', 1) + dxf('FF166534', 'FFE3F5EE', 1) + dxf('FFC62828', '', 0) + dxf('FF9CA3AF', 'FFF3F4F6', 0) + '</dxfs>' +
+      '<tableStyles count="0" defaultTableStyle="TableStyleMedium9" defaultPivotStyle="PivotStyleMedium4"/></styleSheet>';
+  }
+  // Per-sheet style plan (index = sheet order in rmBuildExportWorkbook)
+  function rmSheetPlans(wb){
+    const n = wb.__rmRows || {};
+    const last = k => Math.max(2, n[k] || 2);
+    const cfStatus = (sq)=> '<conditionalFormatting sqref="'+sq+'"><cfRule type="cellIs" dxfId="0" priority="1" operator="equal"><formula>"Short"</formula></cfRule>'+
+      '<cfRule type="cellIs" dxfId="1" priority="2" operator="equal"><formula>"Low"</formula></cfRule><cfRule type="cellIs" dxfId="2" priority="3" operator="equal"><formula>"OK"</formula></cfRule></conditionalFormatting>';
+    const cfNeg = (sq, p)=> '<conditionalFormatting sqref="'+sq+'"><cfRule type="cellIs" dxfId="3" priority="'+p+'" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>';
+    const cfOff = (sq, cell, p)=> '<conditionalFormatting sqref="'+sq+'"><cfRule type="expression" dxfId="4" priority="'+p+'"><formula>'+cell+'=0</formula></cfRule></conditionalFormatting>';
+    const dv = sq => '<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="1 or 0" error="Type 1 to count this line or 0 to leave it out." sqref="'+sq+'"><formula1>"1,0"</formula1></dataValidation></dataValidations>';
+    return [
+      {cols:{A:RM_XF.key, F:RM_XF.num, G:RM_XF.num, H:RM_XF.num, I:RM_XF.num, J:RM_XF.num, K:RM_XF.pct, L:RM_XF.bold, M:RM_XF.num, N:RM_XF.num1},
+       extra: cfStatus('L2:L'+last('summary')) + cfNeg('I2:J'+last('summary'), 4)},
+      {cols:{A:RM_XF.key, G:RM_XF.num, H:RM_XF.pct, I:RM_XF.num, J:RM_XF.sw}, swCols:{J:1},
+       extra: cfOff('B2:I'+last('variants'), '$J2', 1) + dv('J2:J'+last('variants'))},
+      {cols:{A:RM_XF.key, F:RM_XF.num}},
+      {cols:{E:RM_XF.num, G:RM_XF.cons, H:RM_XF.num, I:RM_XF.sw, J:RM_XF.key}, swCols:{I:1},
+       extra: cfOff('A2:H'+last('need'), '$I2', 1) + dv('I2:I'+last('need'))},
+      {cols:{A:RM_XF.key, G:RM_XF.num, H:RM_XF.num, L:RM_XF.sw}, swCols:{L:1},
+       extra: cfOff('B2:K'+last('pos'), '$L2', 1) + dv('L2:L'+last('pos'))},
+      {readme:true},
+    ];
+  }
+  function rmSheetPatcher(wb){
+    const plans = rmSheetPlans(wb);
+    return function(i, xml){
+      const plan = plans[i];
+      if (!plan) return xml;
+      xml = xml.replace(/<c r="([A-Z]+)(\d+)"([^>]*?)(\/?)>/g, (all, col, row, attrs, selfClose)=>{
+        const r = +row;
+        let s = 0;
+        if (plan.readme) s = r === 1 ? RM_XF.title : ((r === 5 || r === 10) ? RM_XF.bold : RM_XF.body);
+        else if (r === 1) s = (plan.swCols && plan.swCols[col]) ? RM_XF.hdrSw : RM_XF.hdr;
+        else s = (plan.cols && plan.cols[col]) || 0;
+        attrs = attrs.replace(/\s+s="\d+"/, '');
+        return '<c r="'+col+row+'"'+attrs+(s ? ' s="'+s+'"' : '')+selfClose+'>';
+      });
+      if (plan.extra){
+        const m = /<\/mergeCells>|<autoFilter[^>]*\/>|<\/autoFilter>|<\/sheetData>/g;
+        let pos = -1, mm;
+        while ((mm = m.exec(xml))) pos = mm.index + mm[0].length;   // after the last of these
+        if (pos > 0) xml = xml.slice(0, pos) + plan.extra + xml.slice(pos);
+      }
+      return xml;
+    };
+  }
+
+  function rmExportToExcel(){
+    if (!rmModel){ rmRefresh(true); if (!rmModel) return; }
+    rmRefreshPo();
+    const selOnly = !!(document.getElementById('rmExportSelOnly') || {}).checked;
+    if (selOnly && !rmSelected.size){
+      const hint = document.getElementById('rmHint');
+      if (hint){ hint.textContent = 'Tick at least one row in the first column, or untick “Selected rows only”, then export again.'; hint.classList.remove('hidden'); }
+      return;
+    }
+    const wb = rmBuildExportWorkbook({selectedOnly: selOnly});
+    const filename = 'RM_Plan_vs_Stock_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    let bytes = null;
+    try { bytes = freezeHeaderRows(wb, {stylesXml: rmStylesXml(), sheetXml: rmSheetPatcher(wb)}); }
+    catch(e){ console.warn('MSL RM: styled export failed, trying plain', e); try { bytes = freezeHeaderRows(wb); } catch(e2){ bytes = null; } }
+    if (!bytes){ XLSX.writeFile(wb, filename); return; }
+    const blob = new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(url), 4000);
+  }
+
+  // open the tab the user had last
+  (function(){ let t = 'msl'; try { t = localStorage.getItem(RM_TAB_LSKEY) || 'msl'; } catch(e){} setPageTab(t); })();
+
   loadDeployedBoard();
 
 })();

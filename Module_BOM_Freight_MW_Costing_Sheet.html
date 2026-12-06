@@ -10,148 +10,176 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
+  /* Light theme — matches the SCM Ease shell (index.html): page #f3f5f1, white cards, green accent. */
   :root{
-    --bg:#0d1117; --panel:#141b24; --panel2:#182230; --line:#25313f; --line-soft:#1c2733;
-    --gold:#e3a53d; --gold-dim:#8a6a2c; --teal:#3ec9a7; --teal-dim:#1f5a4c;
-    --ink:#e8edf2; --ink-dim:#8fa1b3; --input:#5b9dff; --calc:#e8edf2; --bold:#ffffff; --danger:#ff6b6b;
-    --freight-bg:#1f1a10; --freight-bg2:#241d12; --scale-bg:#0f1f1d; --scale-bg2:#122522;
-    --core-bg:#101822; --core-bg2:#131e2b; --override:#c98bf0;
+    --bg:#f3f5f1; --panel:#ffffff; --panel2:#f9fafb; --line:#e5e7eb; --line-soft:#eef0ec;
+    --accent:#1a9e76; --accent-lt:#25d19a; --accent-dk:#0f6e52; --accent-btn:#12805e; --accent-tint:#ecf8f3;
+    --gold:#b45309; --gold-dim:#f59e0b; --teal:#0f6e52; --teal-dim:#1a9e76;
+    --ink:#1f2937; --ink-dim:#6b7280; --input:#1d4ed8; --calc:#1f2937; --bold:#111827; --danger:#dc2626;
+    --freight-bg:#fffcf2; --freight-bg2:#fdf6e3; --scale-bg:#f3fbf7; --scale-bg2:#e9f7f0;
+    --core-bg:#ffffff; --core-bg2:#f8faf9; --override:#7c3aed;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+    --mono:'Consolas','SFMono-Regular',Menlo,monospace;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
-    font-family:'Segoe UI',ui-sans-serif,system-ui,-apple-system,sans-serif;}
-  ::selection{background:rgba(227,165,61,.35);}
+    font-family:Inter,'Segoe UI',ui-sans-serif,system-ui,-apple-system,sans-serif;}
+  ::selection{background:rgba(26,158,118,.22);}
+  button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 
-  .topband{
-    padding:22px 26px 16px;
-    background:radial-gradient(1200px 220px at 15% -40%, rgba(227,165,61,.14), transparent 60%),
-      radial-gradient(900px 200px at 90% -60%, rgba(62,201,167,.10), transparent 60%),
-      linear-gradient(180deg,#0f151d,#0d1117 85%);
-    border-bottom:1px solid var(--line);
-  }
-  .brandrow{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:10px;}
-  .brand h1{font-size:20px;margin:0;letter-spacing:.3px;font-weight:700;color:var(--bold);}
-  .brand h1 span{color:var(--gold);}
-  .brand .sub{font-size:11.5px;color:var(--ink-dim);margin-top:3px;letter-spacing:.4px;text-transform:uppercase;}
-  .toolbar{display:flex;gap:8px;flex-wrap:wrap;}
-  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:7px 13px;border-radius:6px;
-    font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.15s;}
-  .btn:hover{border-color:var(--gold-dim);color:var(--gold);}
-  .btn.primary{background:linear-gradient(180deg,#f0b955,#d9932b);color:#241a06;border:none;font-weight:700;}
-  .btn.primary:hover{filter:brightness(1.08);}
+  .topband{padding:18px 22px 16px;background:var(--panel);border-bottom:1px solid var(--line);
+    box-shadow:inset 0 3px 0 var(--accent);}
+  .brandrow{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+  .brand h1{font-size:19px;margin:0;letter-spacing:.1px;font-weight:700;color:var(--bold);}
+  .brand h1 span{color:var(--accent-dk);}
+  .brand .sub{font-size:12px;color:var(--ink-dim);margin-top:4px;}
+  .toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .btn{background:#fff;border:1px solid #d1d5db;color:var(--ink);padding:6px 11px;border-radius:8px;
+    font-weight:600;font-size:12.5px;line-height:1.2;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+    transition:background .15s,border-color .15s,color .15s,box-shadow .15s;white-space:nowrap;}
+  .btn:hover{border-color:var(--accent);color:var(--accent-dk);background:var(--accent-tint);}
+  .btn:disabled{opacity:.6;cursor:wait;}
+  .btn.primary,.btn.deploy{background:var(--accent-btn);border-color:var(--accent-btn);color:#fff;}
+  .btn.primary:hover,.btn.deploy:hover{background:var(--accent-dk);border-color:var(--accent-dk);color:#fff;}
   .btn.ghost{border-style:dashed;}
-  .btn.teal{border-color:var(--teal-dim);color:var(--teal);}
-  .btn.deploy{background:linear-gradient(180deg,#33c98f,#1c9e73);color:#04241a;border:none;font-weight:700;}
-  .btn.deploy:hover{filter:brightness(1.08);}
-  .btn.deploy:disabled{opacity:.55;cursor:wait;}
-  .save-status{font-size:11px;align-self:center;color:var(--ink-dim);max-width:340px;line-height:1.3;}
+  .btn.teal{border-color:#9fdcc4;color:var(--accent-dk);}
+  .btn.warn{color:#b42318;border-color:#f3c4bf;}
+  .btn.warn:hover{background:#fef3f2;border-color:#e8a29b;color:#b42318;}
+  .tb-sep{width:1px;align-self:stretch;background:var(--line);margin:2px 2px;}
+  .save-status{font-size:12px;color:var(--ink-dim);line-height:1.35;margin-top:8px;min-height:0;}
+  .save-status:empty{display:none;}
 
-  .globals{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:16px;}
-  .gcard{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px;position:relative;overflow:hidden;}
-  .gcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold);}
-  .gcard.teal::before{background:var(--teal);}
-  .gcard label{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-dim);margin-bottom:5px;}
-  .gcard .row{display:flex;align-items:baseline;gap:4px;}
+  .sec-title{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:12px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.6px;color:var(--ink-dim);}
+  .sec-title::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--accent);}
+  .sec-title .sec-hint{font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-dim);font-size:12px;}
+
+  .globals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .gcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px 9px 14px;position:relative;
+    overflow:hidden;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s;}
+  .gcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold-dim);}
+  .gcard.teal::before{background:var(--accent);}
+  .gcard:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,158,118,.15);}
+  .gcard label{display:block;font-size:11px;font-weight:600;color:var(--ink-dim);margin-bottom:4px;line-height:1.25;}
+  .gcard .row{display:flex;align-items:baseline;gap:4px;border-bottom:1px dashed #c7d2fe;}
   .gcard input{background:transparent;border:none;outline:none;color:var(--input);font-size:17px;font-weight:700;
-    font-variant-numeric:tabular-nums;width:100%;font-family:'Consolas','SFMono-Regular',Menlo,monospace;}
-  .gcard .unit{font-size:11px;color:var(--ink-dim);white-space:nowrap;}
+    font-variant-numeric:tabular-nums;width:100%;font-family:var(--mono);padding:1px 0;}
+  .gcard .unit{font-size:11.5px;color:var(--ink-dim);white-space:nowrap;}
   .gcard.mw input{color:var(--gold);}
-  .gcard .hint{position:absolute;right:8px;top:8px;font-size:9px;color:var(--ink-dim);opacity:.6;}
+  .gcard.mw .row{border-bottom-color:#fcd9a5;}
+  .gcard.mw label{padding-right:72px;}
+  .gcard .hint{position:absolute;right:8px;top:8px;font-size:10.5px;color:var(--accent-dk);background:var(--accent-tint);
+    border-radius:999px;padding:0 6px;}
 
-  .dash{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:14px;}
-  .dcard{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:9px;padding:12px 13px;}
-  .dcard .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-dim);}
-  .dcard .v{font-size:19px;font-weight:800;color:var(--bold);margin-top:5px;
-    font-family:'Consolas','SFMono-Regular',Menlo,monospace;font-variant-numeric:tabular-nums;}
-  .dcard .v.gold{color:var(--gold);} .dcard .v.teal{color:var(--teal);}
-  .dcard .sub2{font-size:10px;color:var(--ink-dim);margin-top:3px;}
+  .dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .dcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;box-shadow:var(--shadow);}
+  .dcard .k{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-dim);}
+  .dcard .v{font-size:19px;font-weight:800;color:var(--bold);margin-top:4px;
+    font-family:var(--mono);font-variant-numeric:tabular-nums;word-break:break-word;}
+  .dcard .v.gold{color:var(--gold);} .dcard .v.teal{color:var(--accent-dk);}
+  .dcard .sub2{font-size:11.5px;color:var(--ink-dim);margin-top:3px;}
 
-  .legend{display:flex;gap:16px;padding:10px 26px;font-size:11px;color:var(--ink-dim);flex-wrap:wrap;background:var(--bg);border-bottom:1px solid var(--line-soft);}
-  .legend span.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px;}
-  .legend .in{color:var(--input);font-weight:600;}
-  .legend .ov{color:var(--override);font-weight:600;}
+  .legend{display:flex;gap:6px 16px;padding:10px 22px;font-size:12px;color:var(--ink-dim);flex-wrap:wrap;background:var(--bg);}
+  .legend span.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
+  .legend .in{color:var(--input);font-weight:700;}
+  .legend .ov{color:var(--override);font-weight:700;}
 
-  .tabs{display:flex;gap:4px;padding:10px 26px 0;background:var(--bg);}
-  .tabbtn{background:var(--panel);border:1px solid var(--line);border-bottom:none;color:var(--ink-dim);
-    padding:8px 16px;border-radius:8px 8px 0 0;font-size:12px;cursor:pointer;font-weight:600;}
-  .tabbtn.active{background:var(--panel2);color:var(--gold);border-color:var(--gold-dim);}
+  .tabs{display:flex;gap:4px;padding:2px 22px 0;background:var(--bg);border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .tabbtn{background:transparent;border:1px solid transparent;border-bottom:none;color:var(--ink-dim);
+    padding:8px 16px;border-radius:9px 9px 0 0;font-weight:600;font-size:13px;font-family:inherit;cursor:pointer;margin-bottom:-1px;}
+  .tabbtn:hover{color:var(--ink);background:rgba(255,255,255,.6);}
+  .tabbtn.active{background:var(--panel);color:var(--accent-dk);border-color:var(--line);box-shadow:inset 0 2px 0 var(--accent);}
 
-  .tablewrap{overflow:auto;max-height:60vh;margin:0 0 4px;border-bottom:1px solid var(--line);}
-  table{border-collapse:separate;border-spacing:0;font-size:11.5px;width:100%;min-width:2200px;}
-  thead th{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
-    padding:7px 8px;font-weight:600;color:var(--ink-dim);text-align:right;white-space:nowrap;font-size:10.5px;}
-  thead tr.grp th{top:0;z-index:6;font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;
-    padding:5px 8px;color:#0d1117;font-weight:800;border-bottom:1px solid rgba(0,0,0,.2);}
-  thead tr.hdr th{top:26px;}
+  .hintbar{padding:8px 22px;font-size:12px;color:var(--ink-dim);background:var(--panel);border-bottom:1px solid var(--line-soft);}
+  .hintbar b{color:var(--ink);font-weight:600;}
+
+  .tablewrap{overflow:auto;max-height:62vh;margin:0 0 4px;background:var(--panel);border-bottom:1px solid var(--line);}
+  table{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%;min-width:2200px;}
+  thead th{position:sticky;top:0;z-index:5;background:var(--panel2);border-bottom:1px solid var(--line);
+    padding:7px 8px;font-weight:600;color:#374151;text-align:right;white-space:nowrap;font-size:12px;}
+  thead tr.grp th{top:0;z-index:6;height:28px;line-height:16px;font-size:12px;text-transform:uppercase;letter-spacing:.4px;
+    padding:5px 8px;font-weight:700;border-bottom:1px solid rgba(0,0,0,.06);text-align:center;}
+  thead tr.hdr th{top:28px;box-shadow:0 1px 0 var(--line);}
   th.left, td.left{text-align:left;}
-  .grp-id{background:#30414f;color:var(--ink);}
-  .grp-core{background:#3a5a86;color:#fff;}
-  .grp-price{background:#4a6fa8;color:#fff;}
-  .grp-freight{background:var(--gold);}
-  .grp-scale{background:var(--teal);}
+  .grp-id{background:#eef0ec;color:#374151;}
+  .grp-core{background:#dbeafe;color:#1e3a8a;}
+  .grp-price{background:#e0e7ff;color:#3730a3;}
+  .grp-freight{background:#fef3c7;color:#92400e;}
+  .grp-scale{background:#d1fae5;color:#065f46;}
 
-  tbody td{padding:5px 8px;border-bottom:1px solid var(--line-soft);text-align:right;white-space:nowrap;
-    font-family:'Consolas','SFMono-Regular',Menlo,monospace;font-variant-numeric:tabular-nums;}
+  tbody td{padding:4px 8px;border-bottom:1px solid var(--line-soft);text-align:right;white-space:nowrap;color:var(--calc);
+    font-family:var(--mono);font-variant-numeric:tabular-nums;}
   tbody td.left{font-family:inherit;text-align:left;}
-  tbody tr:hover td{background:rgba(255,255,255,.02);}
-  tbody tr.total-row td{background:#182018;border-top:2px solid var(--teal);border-bottom:none;
-    font-weight:800;color:var(--bold);position:sticky;bottom:0;}
+  tbody tr:hover > td{box-shadow:inset 0 0 0 9999px rgba(26,158,118,.07);}
+  tfoot tr.total-row td{position:sticky;bottom:0;z-index:4;background:#ecf8f3;border-top:2px solid var(--accent);
+    padding:7px 8px;font-weight:800;color:var(--bold);text-align:right;white-space:nowrap;
+    font-family:var(--mono);font-variant-numeric:tabular-nums;}
+  tfoot tr.total-row td.left{font-family:inherit;color:var(--accent-dk);}
 
   td.core{background:var(--core-bg);} tr:nth-child(even) td.core{background:var(--core-bg2);}
   td.freight{background:var(--freight-bg);} tr:nth-child(even) td.freight{background:var(--freight-bg2);}
   td.scale{background:var(--scale-bg);} tr:nth-child(even) td.scale{background:var(--scale-bg2);}
+  td.empty-state{text-align:left;font-family:inherit;padding:28px 22px;color:var(--ink-dim);font-size:13px;white-space:normal;}
+  td.empty-state b{color:var(--ink);}
 
   .matname{font-weight:600;color:var(--bold);}
-  .matsub{display:block;font-size:9.5px;color:var(--ink-dim);font-weight:400;max-width:190px;
+  .matsub{display:block;font-size:12px;color:var(--ink-dim);font-weight:400;max-width:210px;padding-left:5px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .srbadge{display:inline-block;min-width:18px;text-align:center;background:var(--panel2);
-    border:1px solid var(--line);border-radius:4px;color:var(--ink-dim);font-size:10px;padding:1px 4px;margin-right:6px;}
+  .srbadge{display:inline-block;min-width:22px;text-align:center;background:var(--panel2);
+    border:1px solid var(--line);border-radius:6px;color:var(--ink-dim);font-size:12px;padding:1px 4px;margin-right:6px;}
 
-  input.cell{background:transparent;border:1px solid transparent;border-radius:4px;color:var(--input);
-    text-align:right;width:100%;min-width:56px;font:inherit;font-family:'Consolas','SFMono-Regular',Menlo,monospace;padding:2px 4px;}
-  input.cell:hover{border-color:var(--line);}
-  input.cell:focus{outline:none;border-color:var(--input);background:rgba(91,157,255,.08);}
-  input.cell.opt::placeholder{color:#4a5a6a;}
+  input.cell{background:transparent;border:1px solid transparent;border-radius:6px;color:var(--input);
+    text-align:right;width:100%;min-width:60px;font:inherit;font-family:var(--mono);padding:3px 5px;}
+  input.cell:hover{border-color:#c7d2fe;background:#f8faff;}
+  input.cell:focus{outline:none;border-color:var(--input);background:#eff6ff;box-shadow:0 0 0 3px rgba(29,78,216,.15);}
+  input.cell.opt::placeholder{color:#9ca3af;font-style:italic;}
 
   .calc{color:var(--calc);cursor:pointer;}
-  .calc:hover{background:rgba(227,165,61,.07) !important;}
+  .calc:hover{background:#fff4dc !important;}
   .calc.strong{color:var(--bold);font-weight:700;}
   .calc.gold{color:var(--gold);font-weight:700;}
-  .calc.teal{color:var(--teal);font-weight:700;}
-  .calc.overridden{color:var(--override);}
+  .calc.teal{color:var(--accent-dk);font-weight:700;}
+  .calc.overridden{color:var(--override);font-weight:600;}
   .calc.overridden::after{content:" *";color:var(--override);}
-  .calc.err{color:var(--danger);}
+  .calc.err{color:var(--danger);font-weight:700;}
 
-  .delbtn{background:none;border:none;color:#5a6b7a;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;}
-  .delbtn:hover{color:var(--danger);background:rgba(255,107,107,.1);}
+  .delbtn{background:none;border:1px solid transparent;color:#9ca3af;cursor:pointer;font-size:13px;padding:2px 6px;border-radius:6px;}
+  .delbtn:hover{color:var(--danger);background:#fee2e2;border-color:#fecaca;}
 
-  .addrow-wrap{padding:10px 26px;display:flex;gap:8px;flex-wrap:wrap;}
+  .addrow-wrap{padding:10px 22px;display:flex;gap:8px;flex-wrap:wrap;}
 
-  .foot{padding:14px 26px 26px;font-size:11px;color:var(--ink-dim);line-height:1.7;}
+  .foot{margin:12px 22px 26px;padding:14px 16px;font-size:12.5px;color:var(--ink-dim);line-height:1.75;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);}
   .foot b{color:var(--ink);}
-  .foot .chip{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:5px;
-    padding:1px 7px;margin:0 3px;color:var(--gold);font-family:'Consolas',monospace;font-size:10.5px;}
+  .foot .chip{display:inline-block;background:var(--accent-tint);border:1px solid #cdeedf;border-radius:6px;
+    padding:0 7px;margin:0 2px;color:var(--accent-dk);font-family:var(--mono);font-size:12px;}
 
   /* ---------- FORMULAS TAB ---------- */
-  #formulasView{display:none;padding:16px 26px 30px;}
-  #formulasView table{width:100%;min-width:0;font-size:12px;}
-  #formulasView thead th{position:static;text-align:left;background:var(--panel2);color:var(--ink-dim);
-    padding:8px 10px;border-bottom:1px solid var(--line);}
-  #formulasView tbody td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line-soft);white-space:normal;}
-  .tag{display:inline-block;font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;padding:2px 7px;border-radius:10px;font-weight:700;}
-  .tag.calc{background:rgba(227,165,61,.15);color:var(--gold);}
-  .tag.input{background:rgba(91,157,255,.15);color:var(--input);}
-  .fxedit{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:5px;color:var(--gold);
-    padding:6px 8px;font-family:'Consolas',monospace;font-size:11.5px;}
-  .fxedit:focus{outline:none;border-color:var(--gold-dim);}
-  .fx-help{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:16px;font-size:12px;color:var(--ink-dim);line-height:1.7;}
+  #formulasView{display:none;padding:16px 22px 30px;}
+  #formulasView table{width:100%;min-width:0;font-size:12.5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);}
+  #formulasView thead th{position:sticky;top:0;text-align:left;background:var(--panel2);color:#374151;
+    padding:9px 10px;border-bottom:1px solid var(--line);}
+  #formulasView tbody td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line-soft);white-space:normal;vertical-align:middle;}
+  #formulasView tbody tr:hover > td{background:#f7fbf9;box-shadow:none;}
+  .tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.4px;padding:2px 8px;border-radius:999px;font-weight:700;font-family:inherit;}
+  .tag.calc{background:#fef3c7;color:#92400e;}
+  .tag.input{background:#dbeafe;color:#1e40af;}
+  .fxedit{width:100%;background:#fff;border:1px solid #d1d5db;border-radius:7px;color:#92400e;
+    padding:6px 8px;font-family:var(--mono);font-size:12.5px;}
+  .fxedit:hover{border-color:#fcd34d;}
+  .fxedit:focus{outline:none;border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(245,158,11,.18);}
+  .fx-help{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:14px 16px;
+    margin-bottom:16px;font-size:12.5px;color:var(--ink-dim);line-height:1.7;box-shadow:var(--shadow);}
   .fx-help b{color:var(--ink);}
-  .fx-help code{background:var(--panel2);color:var(--gold);padding:1px 6px;border-radius:4px;font-family:'Consolas',monospace;}
+  .fx-help code{background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:4px;font-family:var(--mono);}
   .addcolbar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
 
-  @media (max-width:900px){
-    .globals{grid-template-columns:repeat(2,1fr);}
-    .dash{grid-template-columns:repeat(2,1fr);}
+  @media (max-width:760px){
+    .topband{padding:14px 14px 12px;}
+    .legend,.tabs,.hintbar{padding-left:14px;padding-right:14px;}
+    .foot{margin-left:14px;margin-right:14px;}
+    #formulasView{padding:14px;}
+    .tb-sep{display:none;}
   }
 </style>
 </head>
@@ -163,46 +191,51 @@
       <h1>☀ Module <span>BOM · Freight · MW</span> Costing Sheet</h1>
       <div class="sub">G12R / M10 TopCon — fully interlinked spreadsheet · every formula editable</div>
     </div>
-    <div class="toolbar">
-      <button class="btn deploy" id="saveDeployBtn" title="Save your changes and make them the shared version everyone loads">💾 Save &amp; Deploy</button>
-      <span id="saveStatus" class="save-status"></span>
-      <button class="btn ghost" id="addRowBtn">+ Add Material</button>
-      <button class="btn ghost" id="addColBtn">+ Add Column</button>
-      <button class="btn teal" id="importBtn">⭱ Import Excel</button>
+    <div class="toolbar" role="toolbar" aria-label="Sheet actions">
+      <button type="button" class="btn deploy" id="saveDeployBtn" title="Save your changes and make them the shared version everyone loads">💾 Save &amp; Deploy</button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button type="button" class="btn ghost" id="addRowBtn" title="Append a new material row to the bottom of the table">+ Add Material</button>
+      <button type="button" class="btn ghost" id="addColBtn" title="Add your own input or formula column">+ Add Column</button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button type="button" class="btn teal" id="importBtn" title="Load materials from a Book1-style BOM workbook (.xlsx)">⭱ Import Excel</button>
       <input type="file" id="importFile" accept=".xlsx,.xls" style="display:none">
-      <button class="btn" id="exportBtn">🎨 Export Excel</button>
-      <button class="btn primary" id="resetBtn">↺ Reset Defaults</button>
+      <button type="button" class="btn teal" id="exportBtn" title="Download a colour-coded workbook with live Excel formulas">🎨 Export Excel</button>
+      <button type="button" class="btn warn" id="resetBtn" title="Discard changes and go back to the built-in defaults">↺ Reset Defaults</button>
     </div>
   </div>
+  <div id="saveStatus" class="save-status" role="status" aria-live="polite"></div>
+
+  <div class="sec-title">Global inputs <span class="sec-hint">— change any of these and every row recalculates instantly</span></div>
 
   <div class="globals">
     <div class="gcard">
-      <label>Module Wattage</label>
+      <label for="g_wattage">Module Wattage</label>
       <div class="row"><input id="g_wattage" class="gnum" type="number" step="any"><span class="unit">Wp</span></div>
     </div>
     <div class="gcard">
-      <label>FX Rate</label>
+      <label for="g_fx">FX Rate</label>
       <div class="row"><input id="g_fx" class="gnum" type="number" step="any"><span class="unit">INR/USD</span></div>
     </div>
     <div class="gcard">
-      <label>Freight — Default / Container</label>
+      <label for="g_freight">Freight — Default / Container</label>
       <div class="row"><input id="g_freight" class="gnum" type="number" step="any"><span class="unit">USD</span></div>
     </div>
     <div class="gcard teal">
-      <label>Local Freight — Default / Container</label>
+      <label for="g_localfreight">Local Freight — Default / Container</label>
       <div class="row"><input id="g_localfreight" class="gnum" type="number" step="any"><span class="unit">INR</span></div>
     </div>
     <div class="gcard teal">
-      <label>Production Run — Modules to Build</label>
+      <label for="g_nummodules">Production Run — Modules to Build</label>
       <div class="row"><input id="g_nummodules" class="gnum" type="number" step="any"><span class="unit">Nos</span></div>
     </div>
     <div class="gcard mw">
       <span class="hint">↔ editable</span>
-      <label>MW Output (edit this OR modules)</label>
+      <label for="g_mw">MW Output (edit this OR modules)</label>
       <div class="row"><input id="g_mw" type="number" step="any"><span class="unit">MW</span></div>
     </div>
   </div>
 
+  <div class="sec-title">Dashboard <span class="sec-hint">— live totals for the full production run</span></div>
   <div class="dash">
     <div class="dcard"><div class="k">MW Output</div><div class="v gold" id="d_mw">–</div><div class="sub2">Modules × Wattage ÷ 10⁶</div></div>
     <div class="dcard"><div class="k">BOM Cost / Module</div><div class="v" id="d_costmodule">–</div><div class="sub2">ex-works, before freight</div></div>
@@ -219,18 +252,19 @@
 
 <div class="legend">
   <span><span class="dot" style="background:var(--input)"></span><span class="in">Blue</span> = editable input</span>
-  <span><span class="dot" style="background:#c8d3dd"></span>Grey/white = auto-calculated · double-click to edit its formula for that row</span>
+  <span><span class="dot" style="background:#ffffff;border:1px solid #9ca3af"></span>Dark text = auto-calculated · double-click to edit its formula for that row</span>
   <span><span class="dot" style="background:var(--override)"></span><span class="ov">Purple *</span> = row has a custom one-off formula override</span>
-  <span><span class="dot" style="background:var(--gold)"></span>Freight &amp; landed-cost group</span>
-  <span><span class="dot" style="background:var(--teal)"></span>Production-scale group (driven by Modules to Build)</span>
+  <span><span class="dot" style="background:#fef3c7;border:1px solid #f59e0b"></span>Freight &amp; landed-cost group</span>
+  <span><span class="dot" style="background:#d1fae5;border:1px solid #1a9e76"></span>Production-scale group (driven by Modules to Build)</span>
 </div>
 
 <div class="tabs">
-  <button class="tabbtn active" id="tabTableBtn">📋 Table</button>
-  <button class="tabbtn" id="tabFormulasBtn">ƒ(x) Formulas</button>
+  <button type="button" class="tabbtn active" id="tabTableBtn">📋 Table</button>
+  <button type="button" class="tabbtn" id="tabFormulasBtn">ƒ(x) Formulas</button>
 </div>
 
 <div id="tableView">
+  <div class="hintbar"><b>Tip:</b> type into the blue cells · double-click any dark-text cell for a one-row formula · scroll sideways for freight &amp; production-run columns (column headers stay pinned while you scroll).</div>
   <div class="tablewrap">
   <table>
     <thead>
@@ -248,14 +282,14 @@
     directly back-solves <span class="chip">Modules to Build</span> (and vice versa) — they're the same number two ways.
     <b>Freight logic:</b> each material has its own <span class="chip">Container Qty</span> — Freight $/unit = Freight $/Container ÷
     Container Qty. Leave the override columns blank to inherit the global default; type a number to override that one material only.
-    <b>Every grey cell is a live formula</b> — double-click it to give that one row a custom formula, or open the
+    <b>Every dark-text (non-blue) cell is a live formula</b> — double-click it to give that one row a custom formula, or open the
     <span class="chip">ƒ(x) Formulas</span> tab to edit the formula for an entire column at once, add new columns, or remove custom ones.
   </div>
 </div>
 
 <div id="formulasView">
   <div class="fx-help">
-    <b>This is the formula engine behind every grey cell.</b> Each row below is one column of the table. Formulas are plain
+    <b>This is the formula engine behind every calculated (dark-text) cell.</b> Each row below is one column of the table. Formulas are plain
     JavaScript expressions — reference any other column by its <code>key</code> (shown in the second column) and the five
     global inputs as <code>G.wattage</code>, <code>G.fx</code>, <code>G.freight</code>, <code>G.localfreight</code>,
     <code>G.nummodules</code>. Edit a formula and the whole column recalculates immediately for every row. Tick
@@ -263,8 +297,8 @@
     removed; the built-in columns can't (but their formulas are fully editable).
   </div>
   <div class="addcolbar">
-    <button class="btn primary" id="addColBtn2">+ Add Column</button>
-    <button class="btn ghost" id="addRowBtn2">+ Add Material</button>
+    <button type="button" class="btn primary" id="addColBtn2">+ Add Column</button>
+    <button type="button" class="btn ghost" id="addRowBtn2">+ Add Material</button>
   </div>
   <table>
     <thead><tr><th>Label</th><th>Key</th><th>Type</th><th>Formula</th><th>Totals</th><th></th></tr></thead>
@@ -342,22 +376,24 @@ const GROUP_BG  = {id:'core', core:'core', price:'core', price2:'core', freight:
 const DEFAULT_GLOBALS = { wattage:620, fx:96, freight:1000, localfreight:100000, nummodules:1000000 };
 
 const DEFAULT_ROWS_RAW = [
- {material:"Solar Cells",                 spec:"TopCon M10 182.2×210mm, 9.66W, >25.3% Eff", origin:"Indonesia · Yingfa", uom:"Nos", qty:66,      wastage:1.5, base:0.393,  contQty:1108800, freightOv:null, duty:0,    lc:1.5, localOv:null},
+ {material:"Solar Cells",                 spec:"TopCon G12R 182.2×210mm 16BB, 9.66W, >25.3% Eff", origin:"Indonesia · Yingfa", uom:"Nos", qty:66,      wastage:1.5, base:0.393,  contQty:1108800, freightOv:null, duty:0,    lc:1.5, localOv:null},
  {material:"Solar Glass — Front",          spec:"Low-Iron tempered ARC glass 2376×1128×2mm", origin:"China · Topray",   uom:"Nos", qty:1,       wastage:0.2, base:6.968,  contQty:1800,    freightOv:null, duty:5.5,  lc:3,   localOv:null},
- {material:"Solar Glass — Back (White)",   spec:"ARC glass 2376×1128×2mm, 3-hole pattern",   origin:"China · Topray",   uom:"Nos", qty:1,       wastage:0.2, base:6.968,  contQty:1800,    freightOv:null, duty:5.5,  lc:3,   localOv:null},
- {material:"EPE — Front side",             spec:"Encapsulant film, 480 GSM",                 origin:"Vietnam · First",  uom:"SQM", qty:2.681,   wastage:0.5, base:0.99,   contQty:48000,   freightOv:null, duty:0,    lc:0,   localOv:null},
- {material:"EPE — Back side",              spec:"Encapsulant film, 480 GSM",                 origin:"Vietnam · First",  uom:"SQM", qty:2.681,   wastage:0.5, base:0.99,   contQty:48000,   freightOv:null, duty:0,    lc:0,   localOv:null},
- {material:"Cell Connector — Ribbon",      spec:"Sn/Pb 60/40, dia 0.26mm",                   origin:"China · Telison",  uom:"Kg",  qty:0.201,   wastage:1.5, base:17.00,  contQty:21000,   freightOv:null, duty:3.5,  lc:0,   localOv:null},
- {material:"String Connector — Busbar 7mm",spec:"Sn/Pb 60/40, 7mm × 0.35mm",                 origin:"China · Telison",  uom:"Kg",  qty:0.025,   wastage:0.5, base:16.00,  contQty:21000,   freightOv:null, duty:3.5,  lc:0,   localOv:null},
+ {material:"Solar Glass — Back (White)",   spec:"Non-ARC glass 2376×1128×2mm, 3-hole pattern",   origin:"China · Topray",   uom:"Nos", qty:1,       wastage:0.2, base:6.968,  contQty:1800,    freightOv:null, duty:5.5,  lc:3,   localOv:null},
+ {material:"EPE — Front side",             spec:"Encapsulant film, 440 GSM",                 origin:"Vietnam · First",  uom:"SQM", qty:2.681006,   wastage:0.5, base:0.99,   contQty:48000,   freightOv:null, duty:0,    lc:0,   localOv:null},
+ {material:"EPE — Back side",              spec:"Encapsulant film, 440 GSM",                 origin:"Vietnam · First",  uom:"SQM", qty:2.681006, wastage:0.5, base:0.99,   contQty:48000,   freightOv:null, duty:0,    lc:0,   localOv:null},
+ {material:"Encapsulant Patch — Top & Bottom", spec:"Encapsulant 440 GSM, 30 × 1126mm × 2",  origin:"Vietnam · First",  uom:"SQM", qty:0.06756, wastage:0.5, base:0.99,   contQty:48000,   freightOv:null, duty:0,    lc:0,   localOv:null},
+ {material:"Encapsulant Patch — JB Hole Seal", spec:"Encapsulant 440 GSM, 40 × 35mm × 3",     origin:"Vietnam · First",  uom:"SQM", qty:0.0042,  wastage:0.5, base:0.99,   contQty:48000,   freightOv:null, duty:0,    lc:0,   localOv:null},
+ {material:"Cell Connector — Ribbon",      spec:"Sn/Pb 60/40, dia 0.26mm",                   origin:"China · Telison",  uom:"Kg",  qty:0.215,   wastage:1.5, base:17.00,  contQty:21000,   freightOv:null, duty:3.5,  lc:0,   localOv:null},
+ {material:"String Connector — Busbar 6mm",spec:"Sn/Pb 60/40, 6mm × 0.35mm",                 origin:"China · Telison",  uom:"Kg",  qty:0.0209,  wastage:0.5, base:16.00,  contQty:21000,   freightOv:null, duty:3.5,  lc:0,   localOv:null},
  {material:"String Connector — Busbar 4mm",spec:"Sn/Pb 60/40, 4mm × 0.35mm",                 origin:"China · Telison",  uom:"Kg",  qty:0.0245,  wastage:0.5, base:16.00,  contQty:21000,   freightOv:null, duty:3.5,  lc:0,   localOv:null},
- {material:"RTV (Junction Box + Frame)",   spec:"White RTV sealant",                         origin:"China · Huitian",  uom:"Kg",  qty:0.41,    wastage:1,   base:1.47,   contQty:21000,   freightOv:null, duty:11,   lc:0,   localOv:null},
- {material:"Junction Box",                 spec:"3-Split JB, IP68, 1500V, 30A diode, 1.4m cable", origin:"China · Sunter", uom:"Set", qty:1,      wastage:0.2, base:2.60,   contQty:50400,   freightOv:null, duty:8.25, lc:0,   localOv:null},
- {material:"Potting Material — Part A",    spec:"2-part silicone potting compound",          origin:"China · Huitian",  uom:"Kg",  qty:0.02167, wastage:2,   base:2.65,   contQty:21000,   freightOv:null, duty:11,   lc:0,   localOv:null},
- {material:"Potting Material — Part B",    spec:"2-part silicone potting compound",          origin:"China · Huitian",  uom:"Kg",  qty:0.00433, wastage:2,   base:2.65,   contQty:21000,   freightOv:null, duty:11,   lc:0,   localOv:null},
+ {material:"RTV (Junction Box + Frame)",   spec:"White RTV sealant",                         origin:"China · Huitian",  uom:"Kg",  qty:0.425,   wastage:1,   base:1.47,   contQty:21000,   freightOv:null, duty:11,   lc:0,   localOv:null},
+ {material:"Junction Box",                 spec:"3-Split JB, IP68, 1500V, 30A diode, 1×4mm² cable 0.4m", origin:"China · Sunter", uom:"Set", qty:1,      wastage:0.2, base:2.60,   contQty:50400,   freightOv:null, duty:8.25, lc:0,   localOv:null},
+ {material:"Potting Material — Part A",    spec:"2-part silicone potting compound",          origin:"China · Huitian",  uom:"Kg",  qty:0.0216667, wastage:2,   base:2.65,   contQty:21000,   freightOv:null, duty:11,   lc:0,   localOv:null},
+ {material:"Potting Material — Part B",    spec:"2-part silicone potting compound",          origin:"China · Huitian",  uom:"Kg",  qty:0.0043333, wastage:2,   base:2.65,   contQty:21000,   freightOv:null, duty:11,   lc:0,   localOv:null},
  {material:"Aluminium Frame — Long",       spec:"2382 × 30 × 30mm, 6005-T6",                 origin:"China · Uplus",    uom:"Pcs", qty:2,       wastage:0.5, base:10.50,  contQty:10000,   freightOv:null, duty:11,   lc:1.5, localOv:null},
  {material:"Aluminium Frame — Short",      spec:"1134 × 30 × 15mm, 6005-T6",                 origin:"China · Uplus",    uom:"Pcs", qty:2,       wastage:0.5, base:5.50,   contQty:10000,   freightOv:null, duty:11,   lc:1.5, localOv:null},
- {material:"Fluxing Agent",                spec:"Low-solids, no-clean flux",                 origin:"Kester",           uom:"Ltr", qty:0.03,    wastage:0.5, base:3.125,  contQty:20000,   freightOv:null, duty:0,    lc:0,   localOv:null},
- {material:"Cell Fixing Tape",             spec:"Anti-UV PET tape, 10mm — Tesa 4134",        origin:"Tesa",             uom:"m",   qty:0.00530, wastage:1,   base:0.044,  contQty:50000,   freightOv:null, duty:0,    lc:0,   localOv:null},
+ {material:"Fluxing Agent",                spec:"Low-solids, no-clean flux",                 origin:"Kester",           uom:"Ltr", qty:0.024,   wastage:2, base:3.125,  contQty:20000,   freightOv:null, duty:0,    lc:0,   localOv:null},
+ {material:"Cell Fixing Tape",             spec:"Anti-UV PET tape, 10mm — Tesa 4134 / Ajit A-256 SP", origin:"Tesa",  uom:"m",   qty:0.34,    wastage:1,   base:0.044,  contQty:50000,   freightOv:null, duty:0,    lc:0,   localOv:null},
 ];
 
 let COLUMNS = BUILTIN_COLUMNS.map(c=>({...c}));
@@ -405,7 +441,8 @@ function computeRow(row){
       const keys = Object.keys(ctx);
       const fn = new Function('G', ...keys, `"use strict"; return (${formula});`);
       ctx[col.key] = fn(G, ...keys.map(k=>ctx[k]));
-      if(typeof ctx[col.key] !== 'number' || Number.isNaN(ctx[col.key])) throw new Error('bad');
+      // Infinity (e.g. Container Qty or FX cleared to 0) is an error too, not "$∞"
+      if(typeof ctx[col.key] !== 'number' || !Number.isFinite(ctx[col.key])) throw new Error('bad');
       ctx.__err = ctx.__err || {};
     }catch(e){
       ctx[col.key] = NaN;
@@ -424,13 +461,13 @@ function renderHeader(){
   let i=0;
   while(i<cols.length){
     const c = cols[i];
-    if(c.type==='meta'){ grp += `<th class="grp-id"></th>`; hdr += `<th class="left">${c.label}</th>`; i++; continue; }
+    if(c.type==='meta'){ grp += `<th class="grp-id"></th>`; hdr += `<th class="left">${esc(c.label)}</th>`; i++; continue; }
     const g = c.group; let span=1;
     while(i+span<cols.length && cols[i+span].group===g && cols[i+span].type!=='meta') span++;
     grp += `<th class="${GROUP_CSS[g]}" colspan="${span}">${GROUP_LABEL[g]||g}</th>`;
     for(let k=0;k<span;k++){
       const cc = cols[i+k];
-      hdr += `<th class="${cc.dtype==='text'?'left':''}">${cc.label}</th>`;
+      hdr += `<th class="${cc.dtype==='text'?'left':''}">${esc(cc.label)}</th>`;
     }
     i+=span;
   }
@@ -442,10 +479,14 @@ function renderTable(){
   renderHeader();
   const cols = visibleCols();
   const tb = $id('tbody');
+  if(!ROWS.length){
+    tb.innerHTML = `<tr><td class="empty-state" colspan="${cols.length}"><b>No materials yet.</b> Click <b>+ Add Material</b> to start a row, <b>⭱ Import Excel</b> to load a BOM workbook, or <b>↺ Reset Defaults</b> to bring back the standard list.</td></tr>`;
+    return;
+  }
   tb.innerHTML = ROWS.map((r,i)=>{
     return `<tr data-idx="${i}">` + cols.map(col=>{
       if(col.key==='__sr') return `<td class="left core"><span class="srbadge">${i+1}</span></td>`;
-      if(col.key==='__del') return `<td class="core"><button class="delbtn" data-del="${i}" title="Remove row">✕</button></td>`;
+      if(col.key==='__del') return `<td class="core"><button type="button" class="delbtn" data-del="${i}" title="Remove this material row" aria-label="Remove row ${i+1}">✕</button></td>`;
       const bg = GROUP_BG[col.group];
       if(col.key==='material'){
         return `<td class="left ${bg}">
@@ -612,7 +653,7 @@ function renderFormulasTab(){
           ? `<input class="fxedit" data-fk="${col.key}" value="${esc(col.formula)}">`
           : `<span style="color:var(--ink-dim)">raw value — edit directly in the Table tab${col.optional?` (blank = inherit global ${col.defaultKey})`:''}</span>`}</td>
       <td>${isCalc ? `<label style="font-size:11px;color:var(--ink-dim);white-space:nowrap"><input type="checkbox" data-sumk="${col.key}" ${col.summable?'checked':''}> include in TOTAL</label>` : ''}</td>
-      <td>${col.core ? '' : `<button class="delbtn" data-delcol="${col.key}" title="Remove this column">✕</button>`}</td>
+      <td>${col.core ? '' : `<button type="button" class="delbtn" data-delcol="${col.key}" title="Remove this column" aria-label="Remove column ${esc(col.label)}">✕</button>`}</td>
     </tr>`;
   }).join('');
 }
@@ -692,17 +733,20 @@ $id('tabFormulasBtn').addEventListener('click', ()=>{
 
 /* ============================ EXPORT EXCEL (colorful, live formulas) ============================ */
 const XL_PALETTE = {
-  navy:'FF12213A', navy2:'FF1B2E4C',
+  navy:'FF0F6E52', navy2:'FF1A9E76',      // title bars: SCM Ease brand green (white text)
   gold:'FFE3A53D', goldDark:'FFB07C1F', goldSoft:'FFFFF3DF',
   teal:'FF2FBE9C', tealDark:'FF1C7E68', tealSoft:'FFDDEFE9',
   slate:'FF41556D', slateDark:'FF2E3E52',
   blue:'FF4A6FA8', blueDark:'FF35507A', blueSoft:'FFEAF1FF',
   purple:'FF9B6FD9', purpleSoft:'FFF1E9FB',
   white:'FFFFFFFF', ink:'FF1B2430', inkSoft:'FF56637A',
-  bandA:'FFFFFFFF', bandB:'FFF3F6FA', headBand:'FFE9EEF4',
+  bandA:'FFFFFFFF', bandB:'FFF7F9F8', headBand:'FFF3F5F1', line:'FFE5E7EB',
 };
-const XL_GROUP_COLORS = {id:XL_PALETTE.slate, core:XL_PALETTE.blue, price:XL_PALETTE.blueDark,
-  freight:XL_PALETTE.goldDark, price2:XL_PALETTE.blueDark, scale:XL_PALETTE.tealDark};
+// Group header row: light tints with dark text (same colour-coding as the on-screen table)
+const XL_GROUP_COLORS = {id:'FFEEF0EC', core:'FFDBEAFE', price:'FFE0E7FF',
+  freight:'FFFEF3C7', price2:'FFE0E7FF', scale:'FFD1FAE5'};
+const XL_GROUP_FONTS  = {id:'FF374151', core:'FF1E3A8A', price:'FF3730A3',
+  freight:'FF92400E', price2:'FF3730A3', scale:'FF065F46'};
 const XL_GMAP = {wattage:'WATTAGE', fx:'FX', freight:'FREIGHT', localfreight:'LOCALFREIGHT', nummodules:'NUMMODULES'};
 const XL_FMT = {usd:'"$"#,##0.0000', inr:'"₹"#,##0.00', int:'#,##0', num:'#,##0.0000'};
 
@@ -804,7 +848,7 @@ async function buildWorkbook(){
   bTitle.alignment = {vertical:'middle', indent:1};
   bs.getRow(1).height = 24;
 
-  bs.getCell('A2').fill = {type:'pattern', pattern:'solid', fgColor:{argb:XL_PALETTE.slate}};
+  bs.getCell('A2').fill = {type:'pattern', pattern:'solid', fgColor:{argb:XL_GROUP_COLORS.id}};
   let gi=0;
   while(gi < cols.length){
     const g = cols[gi].group;
@@ -814,22 +858,25 @@ async function buildWorkbook(){
     if(startL!==endL) bs.mergeCells(`${startL}2:${endL}2`);
     const gc = bs.getCell(`${startL}2`);
     gc.value = GROUP_LABEL[g] || g;
-    gc.font = {bold:true, size:9, color:{argb:XL_PALETTE.white}};
-    gc.fill = {type:'pattern', pattern:'solid', fgColor:{argb:XL_GROUP_COLORS[g]||XL_PALETTE.blueDark}};
+    gc.font = {bold:true, size:9, color:{argb:XL_GROUP_FONTS[g]||XL_PALETTE.ink}};
+    gc.fill = {type:'pattern', pattern:'solid', fgColor:{argb:XL_GROUP_COLORS[g]||XL_PALETTE.blueSoft}};
+    gc.border = {bottom:{style:'thin', color:{argb:XL_PALETTE.line}}};
     gc.alignment = {horizontal:'center', vertical:'middle'};
     gi += span;
   }
   bs.getRow(2).height = 18;
 
   const hA3 = bs.getCell('A3'); hA3.value='#';
-  hA3.font = {bold:true, size:9, color:{argb:XL_PALETTE.inkSoft}}; hA3.fill = {type:'pattern', pattern:'solid', fgColor:{argb:XL_PALETTE.headBand}};
+  hA3.font = {bold:true, size:9, color:{argb:XL_PALETTE.ink}}; hA3.fill = {type:'pattern', pattern:'solid', fgColor:{argb:XL_PALETTE.headBand}};
+  hA3.border = {bottom:{style:'medium', color:{argb:XL_PALETTE.navy2}}};
   hA3.alignment = {horizontal:'center', vertical:'middle'};
   cols.forEach(c=>{
     const cell = bs.getCell(`${colMap[c.key]}3`);
     cell.value = c.label;
-    cell.font = {bold:true, size:9, color:{argb:XL_PALETTE.inkSoft}};
+    cell.font = {bold:true, size:9, color:{argb:XL_PALETTE.ink}};
     cell.fill = {type:'pattern', pattern:'solid', fgColor:{argb:XL_PALETTE.headBand}};
     cell.alignment = {horizontal:'center', vertical:'middle', wrapText:true};
+    cell.border = {bottom:{style:'medium', color:{argb:XL_PALETTE.navy2}}};
   });
   bs.getRow(3).height = 30;
 
@@ -857,6 +904,7 @@ async function buildWorkbook(){
         cell.fill = {type:'pattern', pattern:'solid', fgColor:{argb: hasOv? XL_PALETTE.purpleSoft : band}};
         if(XL_FMT[c.fmt]) cell.numFmt = XL_FMT[c.fmt];
       }
+      cell.border = {bottom:{style:'hair', color:{argb:XL_PALETTE.line}}};
     });
   });
 
@@ -972,6 +1020,7 @@ $id('importBtn').addEventListener('click', ()=> $id('importFile').click());
 $id('importFile').addEventListener('change', (e)=>{
   const file = e.target.files[0];
   if(!file) return;
+  e.target.value = '';   // clear now, so picking the same file again (e.g. after a failed import) still fires
   const reader = new FileReader();
   reader.onload = (evt)=>{
     try{
@@ -1020,7 +1069,6 @@ $id('importFile').addEventListener('change', (e)=>{
     }catch(err){
       alert('Could not read this file as the expected BOM layout: ' + err.message);
     }
-    e.target.value = '';
   };
   reader.readAsArrayBuffer(file);
 });
@@ -1028,9 +1076,43 @@ $id('importFile').addEventListener('change', (e)=>{
 /* ============================ SAVE & DEPLOY (shared costing state via worker KV) ============================ */
 const COSTING_WORKER_URL = 'https://scm-ease-admin.scmease31.workers.dev';
 
+/* Consumption revision. When the shared saved sheet was made before this revision, its per-module
+   consumption (qty / wastage / UOM / spec) is brought in line with DEFAULT_ROWS_RAW once, keeping all
+   prices, freight, duty and the user's columns. Source: "Actual RM Consumption-G12R_Rectangle_Topcon
+   Module (Solex)", revision date 05-12-2026. */
+const CONS_REV = 'g12r-solex-2026-12-05';
+const CONS_ALIASES = { 'String Connector — Busbar 6mm': ['String Connector — Busbar 7mm'] };
+function syncConsumptionToDefaults(){
+  let changed = 0;
+  const findRow = name => {
+    const names = [name].concat(CONS_ALIASES[name] || []);
+    return ROWS.find(r => names.includes(String(r.material||'').trim()));
+  };
+  DEFAULT_ROWS_RAW.forEach((def, di) => {
+    let row = findRow(def.material);
+    if(!row){
+      // New material in this revision (e.g. encapsulant patches) — insert after the previous default row,
+      // taking price/freight fields from that neighbour so the cost stays sensible until edited.
+      const prev = di > 0 ? findRow(DEFAULT_ROWS_RAW[di-1].material) : null;
+      const base = {...def};
+      if(prev && /encapsulant patch/i.test(def.material)){
+        ['origin','base','contQty','freightOv','duty','lc','localOv'].forEach(k=>{ if(k in prev) base[k] = prev[k]; });
+      }
+      row = makeRow(base);
+      const at = prev ? ROWS.indexOf(prev) + 1 : ROWS.length;
+      ROWS.splice(at, 0, row); changed++;
+      return;
+    }
+    ['material','spec','uom','qty','wastage'].forEach(k=>{
+      if(row[k] !== def[k]){ row[k] = def[k]; changed++; }
+    });
+  });
+  return changed;
+}
+
 /* Snapshot the whole editable state: globals, materials (+per-row formula overrides), and columns/formulas. */
 function serializeCosting(){
-  return { v:1, G:{...G}, ROWS:JSON.parse(JSON.stringify(ROWS)), COLUMNS:JSON.parse(JSON.stringify(COLUMNS)), _ts:Date.now() };
+  return { v:1, consRev:CONS_REV, G:{...G}, ROWS:JSON.parse(JSON.stringify(ROWS)), COLUMNS:JSON.parse(JSON.stringify(COLUMNS)), _ts:Date.now() };
 }
 /* Restore a saved snapshot, keeping rows consistent with the restored column set. */
 function applyCosting(data){
@@ -1052,9 +1134,11 @@ async function loadCostingFromServer(){
     if(!r.ok) return false;
     const d = await r.json();
     if(d && d.data && applyCosting(d.data)){
+      const synced = d.data.consRev !== CONS_REV ? syncConsumptionToDefaults() : 0;
       syncGlobalInputs(); renderTable(); renderFormulasTab(); updateAll();
       const when = d.data._ts ? new Date(d.data._ts).toLocaleString('en-IN') : '';
-      setSaveStatus('Showing the deployed version' + (when?(' · saved '+when):'') + '.', 'var(--teal)');
+      if(synced) setSaveStatus('Consumption updated to the G12R actual-consumption sheet (Solex, rev 05-12-2026); prices kept. Click Save & Deploy to share it.', 'var(--gold)');
+      else setSaveStatus('Showing the deployed version' + (when?(' · saved '+when):'') + '.', 'var(--teal)');
       return true;
     }
   }catch(e){ /* offline / no server — fall back to built-in defaults */ }
