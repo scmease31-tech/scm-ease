@@ -383,6 +383,13 @@
     color:var(--red-ink); border:1px solid rgba(239,68,68,.35); background:var(--red-dim);
     padding:1px 6px; border-radius:4px; margin-left:8px;
   }
+  .iqc-badge{
+    font-family:var(--font-mono); font-size:9px; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--amber-ink); border:1px solid rgba(245,158,11,.45); background:#fffaf0;
+    padding:1px 6px; border-radius:4px; margin-left:8px;
+  }
+  td.held-cell{color:var(--ink-dim);}
+  td.held-cell.held-zero{color:var(--ink-faint);}
   .variant-empty{color:var(--ink-faint); font-family:var(--font-mono); font-size:12px; padding:8px 10px;}
 
   /* ---------- Pending PO link ---------- */
@@ -563,7 +570,7 @@
       <div class="subline msl-only" id="mslSubline">
         Drop in this week's <b>Minimum Store Stock</b> file and <b>Store Stock Report</b>.
         The board isolates Packing, Label (Backlabel &amp; Barcode/Logo — both UL and Non-UL) and RFID, plus Module Consumables items,
-        nets stock across every non-reject location, and flags what's short against minimum — live, editable, exportable.
+        nets stock across every location except Rejected (stock Under IQC is counted, and shown separately variant- and location-wise), and flags what's short against minimum — live, editable, exportable.
         Click any row to see its variant-wise breakdown and open purchase orders (linked live from the Pending PO tab).
       </div>
       <div class="page-tabs" role="tablist">
@@ -650,7 +657,7 @@
 
       <div class="footer-note">
         <b>Scope</b> — driven by the Store Stock Report: every item whose Category/Sub-Category is Packing (any sub-category), Raw → Backlabel, Raw → Barcode &amp; Logo (UL and Non-UL both included), or Raw → Solar RFID, or Consumable → Module Consumables — whether or not that item also has a row in the Minimum Store Stock file. Items with no minimum-file record show a "no min set" tag and default to 0.<br>
-        <b>Combined stock</b> — quantity summed across every location, excluding any location code containing "REJ" (covers REJE U-2 and WH1 U2 REJ style reject lots).<br>
+        <b>Combined stock</b> — quantity summed across every location <b>except</b> Rejected (location code containing "REJ", e.g. REJE U-2, WH1 U2 REJ). Stock <b>Under IQC</b> (location code containing "IQC", e.g. IQC UNIT-2) <b>is counted</b>; the <b>Under IQC</b> column shows how much of Combined Stock is still in IQC. The <b>Rejected</b> column is for information only and is not counted.<br>
         <b>Editable</b> — Min. Qty. Required and Combined Stock cells can be overridden by hand (marked with an amber dot); Difference recalculates instantly. Export writes live formulas for every cell you haven't touched by hand, and your typed value for the ones you have.<br>
         <b>Row detail</b> — click any row (outside the editable boxes) to expand its variant-wise breakdown: quantity by Variant Code/Name and location, with reject lots flagged separately, plus every open purchase order for that item.<br>
         <b>Open PO link</b> — read live from the Pending PO tab's data saved in this browser. A PO line is linked to an item when its Item Code matches exactly, or its Description matches exactly (ignoring case and extra spaces). Closed / received / cancelled lines and "No PO" placeholder lines are left out. Gap after PO = Combined Stock + Open PO Qty − Min. Qty.
@@ -749,6 +756,8 @@
     {key:'uom',   label:'UOM',              type:'text'},
     {key:'min',   label:'Min. Qty. Req.',   type:'num'},
     {key:'stock', label:'Combined Stock',   type:'num'},
+    {key:'iqc',   label:'Under IQC (in stock)', type:'num'},
+    {key:'rej',   label:'Rejected',         type:'num'},
     {key:'diff',  label:'Difference',       type:'num'},
     {key:'poQty', label:'Open PO Qty',      type:'num'},
     {key:'poCount',label:'POs',             type:'num'},
@@ -954,6 +963,32 @@
     }, 30);
   }
 
+  // Stock status of a location code. Rejected (contains "REJ") is never counted. Under IQC (contains "IQC",
+  // e.g. IQC UNIT-2) IS counted in Combined Stock and also tracked on its own so the board can show it.
+  // Rejected wins if a code contains both.
+  function locStatus(loc){
+    const L = String(loc==null ? '' : loc).toUpperCase();
+    return L.includes('REJ') ? 'reject' : (L.includes('IQC') ? 'iqc' : 'ok');
+  }
+
+  // A board loaded from the shared deploy may not carry the Under IQC split. Re-derive the status of every
+  // location row and the item totals from the stored detail (typed overrides are kept).
+  function applyLocStatus(){
+    items.forEach(it=>{
+      const raw = itemRawDetail[it.code];
+      if (!Array.isArray(raw) || !raw.length){ if (it.iqc == null) it.iqc = 0; if (it.rej == null) it.rej = 0; return; }
+      let ok = 0, iqc = 0, rej = 0;
+      raw.forEach(r=>{
+        const st = locStatus(r.location);
+        r.isReject = st === 'reject'; r.isIqc = st === 'iqc';
+        const q = Number(r.qty) || 0;
+        if (st === 'reject') rej += q; else { ok += q; if (st === 'iqc') iqc += q; }
+      });
+      it.iqc = iqc; it.rej = rej;
+      if (!it.stockEdited) it.stock = ok;
+    });
+  }
+
   function buildItems(){
     const stockHeader = stockRaw[0];
     const stockBody = stockRaw.slice(1);
@@ -973,8 +1008,10 @@
     }
 
     const catMap = {};       // code -> {cat, sub, uom, desc}
-    const combinedStock = {};// code -> qty (excl REJ locations)
-    itemRawDetail = {};      // code -> [{variantCode, variantName, location, qty}]
+    const combinedStock = {};// code -> qty (excl. Rejected locations; Under IQC included)
+    const iqcStock = {};     // code -> part of combinedStock that is in Under IQC locations
+    const rejStock = {};     // code -> qty in Rejected locations (shown, not counted)
+    itemRawDetail = {};      // code -> [{variantCode, variantName, location, qty, isReject, isIqc}]
 
     for (const row of stockBody){
       const code = row[cCode]==null ? '' : String(row[cCode]).trim();
@@ -982,9 +1019,11 @@
       const cat = row[cCat], sub = row[cSub];
       if (!(code in catMap)) catMap[code] = {cat, sub, uom: cUom>=0?row[cUom]:null, desc: cDesc>=0?row[cDesc]:null};
       const qty = Number(row[cQty]) || 0;
-      const loc = (row[cLoc]||'').toString().toUpperCase();
-      if (!loc.includes('REJ')){
+      const st = locStatus(row[cLoc]);
+      if (st === 'reject') rejStock[code] = (rejStock[code]||0) + qty;
+      else {
         combinedStock[code] = (combinedStock[code]||0) + qty;
+        if (st === 'iqc') iqcStock[code] = (iqcStock[code]||0) + qty;
       }
       if (!itemRawDetail[code]) itemRawDetail[code] = [];
       itemRawDetail[code].push({
@@ -992,7 +1031,8 @@
         variantName: cVarName>=0 ? row[cVarName] : null,
         location: row[cLoc],
         qty: qty,
-        isReject: loc.includes('REJ')
+        isReject: st === 'reject',
+        isIqc: st === 'iqc'
       });
     }
 
@@ -1047,6 +1087,8 @@
         minEdited: false,
         stock: stockQty,
         stockEdited: false,
+        iqc: iqcStock[code] || 0,
+        rej: rejStock[code] || 0,
         noMinRecord: !minInfo,
       });
     });
@@ -1279,6 +1321,17 @@
       tdStock.appendChild(inpStock);
       if (it.stockEdited){ const dot=document.createElement('span'); dot.className='override-dot'; dot.title='Manually overridden'; tdStock.appendChild(dot);}
 
+      const heldCell = (q, tip)=>{
+        const td = document.createElement('td');
+        q = Number(q) || 0;
+        td.className = 'mono held-cell' + (q ? '' : ' held-zero');
+        td.textContent = q ? q.toLocaleString(undefined,{maximumFractionDigits:2}) : '—';
+        td.title = tip;
+        return td;
+      };
+      const tdIqc = heldCell(it.iqc, 'Under IQC — already included in Combined Stock (open the row to see it variant- and location-wise)');
+      const tdRej = heldCell(it.rej, 'Rejected — shown for information, not counted in Combined Stock');
+
       const tdDiff = document.createElement('td');
       tdDiff.className = 'diff-cell mono ' + (d<0?'diff-red':'diff-green');
       const pct = it.min>0 ? Math.min(200,(it.stock/it.min)*100) : (it.stock>0?200:0);
@@ -1307,7 +1360,7 @@
       tdGapPo.innerHTML = escM((gp<0? '' : '+') + fmtN(gp)) +
         ((d<0 && gp>=0) ? '<div class="po-covered">&#10003; covered by open PO</div>' : '');
 
-      tr.append(tdCode, tdDesc, tdCat, tdSub, tdUom, tdMin, tdStock, tdDiff, tdPoQty, tdPoCount, tdGapPo);
+      tr.append(tdCode, tdDesc, tdCat, tdSub, tdUom, tdMin, tdStock, tdIqc, tdRej, tdDiff, tdPoQty, tdPoCount, tdGapPo);
       tbody.appendChild(tr);
 
       if (isExpanded){
@@ -1333,12 +1386,12 @@
       const vName = blankName ? 'No variant' : r.variantName;
       const key = vCode+'|'+vName;
       if (!groups[key]){
-        groups[key] = {vCode, vName, rawCode: blankCode ? '' : r.variantCode, rawName: blankName ? '' : r.variantName, rows:[], stock:0, reject:0};
+        groups[key] = {vCode, vName, rawCode: blankCode ? '' : r.variantCode, rawName: blankName ? '' : r.variantName, rows:[], stock:0, reject:0, iqc:0};
         order.push(groups[key]);
       }
       groups[key].rows.push(r);
       const q = Number(r.qty) || 0;
-      if (r.isReject) groups[key].reject += q; else groups[key].stock += q;
+      if (r.isReject) groups[key].reject += q; else { groups[key].stock += q; if (r.isIqc) groups[key].iqc += q; }
     });
     order.forEach(g=> g.rows.sort((a,b)=> String(a.location||'').localeCompare(String(b.location||''))));
     return order;
@@ -1427,9 +1480,10 @@
         html += '<tr class="variant-group-row"><td colspan="2">'+escM(g.vCode)+' — '+escM(g.vName)+'</td><td class="mono">'+
                 fmtN(total)+
                 ' <span style="color:var(--ink-faint); font-weight:400;">('+fmtN(g.stock)+' stock'+
-                (g.reject ? ', '+fmtN(g.reject)+' reject' : '')+')</span></td>'+poCell+'</tr>';
+                (g.iqc ? ' incl. '+fmtN(g.iqc)+' under IQC' : '')+
+                (g.reject ? ', '+fmtN(g.reject)+' rejected' : '')+')</span></td>'+poCell+'</tr>';
         g.rows.forEach(r=>{
-          html += '<tr class="variant-loc-row"><td></td><td>'+escM(r.location||'—')+(r.isReject?' <span class="reject-badge">Reject</span>':'')+'</td><td class="mono">'+
+          html += '<tr class="variant-loc-row"><td></td><td>'+escM(r.location||'—')+(r.isReject?' <span class="reject-badge">Rejected · not counted</span>':'')+(r.isIqc?' <span class="iqc-badge">Under IQC · counted in stock</span>':'')+'</td><td class="mono">'+
                   fmtN(Number(r.qty)||0)+'</td>'+(po.count?'<td></td>':'')+'</tr>';
         });
       });
@@ -1532,12 +1586,13 @@
 
     // --- Summary sheet ---
     // A Code | B Desc | C Cat | D Sub | E UOM | F Min | G Stock | H Diff | I Open PO Qty | J Gap after PO | K PO Count
-    const header = ['Item Code','Item Description','Category','Sub-Category','UOM','Min. Qty. Required','Combined Stock (Excl. Reject)','Difference (Stock - Min)',
-                    'Open PO Qty','Gap after PO (Stock + Open PO − Min)','PO Count'];
+    // | L Under IQC (part of G) | M Rejected (information only — not part of G)
+    const header = ['Item Code','Item Description','Category','Sub-Category','UOM','Min. Qty. Required','Combined Stock (Excl. Rejected, incl. Under IQC)','Difference (Stock - Min)',
+                    'Open PO Qty','Gap after PO (Stock + Open PO − Min)','PO Count','of which Under IQC (in G)','Rejected (not counted)'];
     const aoa = [header];
     items.forEach(it=>{
       const po = poOf(it);
-      aoa.push([it.code, it.desc, it.cat, it.sub, it.uom, it.min, it.stock, diffOf(it), po.qty, gapAfterPoOf(it), po.count]);
+      aoa.push([it.code, it.desc, it.cat, it.sub, it.uom, it.min, it.stock, diffOf(it), po.qty, gapAfterPoOf(it), po.count, Number(it.iqc)||0, Number(it.rej)||0]);
     });
     const wsSummary = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -1557,6 +1612,13 @@
       } else {
         wsSummary['G'+r] = {t:'n', v: it.stock};
       }
+      // Under IQC (L, already inside G) / Rejected (M, not counted)
+      if (withSrc){
+        const q=L(exportCols.cQty), c=L(exportCols.cCode), lc=L(exportCols.cLoc);
+        const base = "SUMIFS('Store Stock Data'!$"+q+":$"+q+",'Store Stock Data'!$"+c+":$"+c+",A"+r+",'Store Stock Data'!$"+lc+":$"+lc+",";
+        wsSummary['L'+r] = {t:'n', f: base+"\"*IQC*\",'Store Stock Data'!$"+lc+":$"+lc+",\"<>*REJ*\")", v: Number(it.iqc)||0};
+        wsSummary['M'+r] = {t:'n', f: base+"\"*REJ*\")", v: Number(it.rej)||0};
+      }
       // Difference (H) — always a formula off this sheet's own cells
       wsSummary['H'+r] = {t:'n', f: 'G'+r+'-F'+r, v: diffOf(it)};
       // Open PO Qty (I) / PO Count (K) — summed from the 'Open POs' sheet (column A = item code, H = pending qty)
@@ -1571,13 +1633,13 @@
       wsSummary['J'+r] = {t:'n', f: 'G'+r+'+I'+r+'-F'+r, v: gapAfterPoOf(it)};
     });
 
-    finishSheet(wsSummary, [14,48,12,20,8,16,24,20,14,30,10]);
+    finishSheet(wsSummary, [14,48,12,20,8,16,30,20,14,30,10,18,18]);
     XLSX.utils.book_append_sheet(wb, wsSummary, 'MSL Summary');
 
     // --- Variant-wise sheet: one row per item x variant ---
-    // A Code | B Desc | C Cat | D Sub | E UOM | F Var Code | G Var Name | H Stock | I Reject | J Total | K Min | L Item Gap | M Open PO (variant)
-    const vHeader = ['Item Code','Item Description','Category','Sub-Category','UOM','Variant Code','Variant Name','Stock (Excl. Reject)','Reject Qty','Total',
-                     'Min Qty (item level)','Item Gap (item level)','Open PO Qty (this variant)'];
+    // A Code | B Desc | C Cat | D Sub | E UOM | F Var Code | G Var Name | H Stock | I Reject | J Total | K Min | L Item Gap | M Open PO (variant) | N Under IQC
+    const vHeader = ['Item Code','Item Description','Category','Sub-Category','UOM','Variant Code','Variant Name','Stock (Excl. Rejected, incl. Under IQC)','Rejected Qty (not counted)','Total (all locations)',
+                     'Min Qty (item level)','Item Gap (item level)','Open PO Qty (this variant)','of which Under IQC (in H)'];
     const vAoa = [vHeader];
     const vFormulas = []; // [rowNumber, summaryRow]
     items.forEach(it=>{
@@ -1585,7 +1647,7 @@
       const po = poOf(it);
       const raw = itemRawDetail[it.code] || [];
       if (!raw.length){
-        vAoa.push([it.code, it.desc, it.cat, it.sub, it.uom, '', '(no stock rows)', 0, 0, 0, it.min, diffOf(it), '']);
+        vAoa.push([it.code, it.desc, it.cat, it.sub, it.uom, '', '(no stock rows)', 0, 0, 0, it.min, diffOf(it), '', 0]);
         vFormulas.push([vAoa.length, sr]);
         return;
       }
@@ -1594,7 +1656,7 @@
       groups.forEach(g=>{
         const v = pv ? pv.perGroup.get(g) : null;
         vAoa.push([it.code, it.desc, it.cat, it.sub, it.uom, g.rawCode, g.rawName || 'No variant', g.stock, g.reject, g.stock + g.reject,
-                   it.min, diffOf(it), v ? v.qty : '']);
+                   it.min, diffOf(it), v ? v.qty : '', g.iqc]);
         vFormulas.push([vAoa.length, sr]);
       });
     });
@@ -1604,20 +1666,20 @@
       wsVar['K'+r] = {t:'n', f:"'MSL Summary'!F"+sr, v: (wsVar['K'+r]||{}).v};
       wsVar['L'+r] = {t:'n', f:"'MSL Summary'!H"+sr, v: (wsVar['L'+r]||{}).v};
     });
-    finishSheet(wsVar, [14,44,12,20,8,16,30,18,12,12,18,18,22]);
+    finishSheet(wsVar, [14,44,12,20,8,16,30,22,16,16,18,18,22,18]);
     XLSX.utils.book_append_sheet(wb, wsVar, 'Variant-wise');
 
     // --- Location-wise sheet: one row per item x variant x location ---
-    const lAoa = [['Item Code','Item Description','Variant Code','Variant Name','Location','Qty','Reject? (Yes/No)','UOM']];
+    const lAoa = [['Item Code','Item Description','Variant Code','Variant Name','Location','Qty','Stock Status (In stock / Under IQC (in stock) / Rejected)','UOM']];
     items.forEach(it=>{
       groupVariants(itemRawDetail[it.code] || []).forEach(g=>{
         g.rows.forEach(r=>{
-          lAoa.push([it.code, it.desc, g.rawCode, g.rawName || 'No variant', r.location==null?'':r.location, Number(r.qty)||0, r.isReject?'Yes':'No', it.uom]);
+          lAoa.push([it.code, it.desc, g.rawCode, g.rawName || 'No variant', r.location==null?'':r.location, Number(r.qty)||0, r.isReject?'Rejected':(r.isIqc?'Under IQC (in stock)':'In stock'), it.uom]);
         });
       });
     });
     const wsLoc = XLSX.utils.aoa_to_sheet(lAoa);
-    finishSheet(wsLoc, [14,44,16,30,18,12,16,8]);
+    finishSheet(wsLoc, [14,44,16,30,18,12,24,8]);
     XLSX.utils.book_append_sheet(wb, wsLoc, 'Location-wise');
 
     // --- Open POs sheet: one row per linked open PO line ---
@@ -1748,6 +1810,7 @@
       if (items.length) return; // don't clobber a board the user already built locally this session
       items = d.items;
       itemRawDetail = d.detail || {};
+      applyLocStatus();
       deployedMeta = d.meta || { by: d._by, at: d._ts };
       renderAll();
       showDeployedBanner();
@@ -1854,6 +1917,10 @@
     list.forEach(v=> v.locs.sort((x, y)=> y.qty - x.qty));
     return list;
   }
+
+  // Under IQC locations (e.g. IQC UNIT-2) are counted in stock, exactly as in Planning; these only label them.
+  function rmIsIqc(loc){ const L = String(loc == null ? '' : loc).toUpperCase(); return L.includes('IQC') && !L.includes('REJ'); }
+  function rmIqcOf(v){ return (v.locs || []).reduce((s, L)=> s + (rmIsIqc(L.loc) ? rmNum(L.qty) : 0), 0); }
 
   function rmBuildModel(P){
     const LA = P && P.lastAnalysis;
@@ -2267,9 +2334,9 @@
         const on = rmVarOn(m, si, v);
         h += '<tr class="var-row'+(on ? '' : ' off')+'"><td class="rm-chk"><input type="checkbox" data-act="var" data-m="'+idx+'" data-s="'+s+'" data-v="'+vi+'"'+(on ? ' checked' : '')+' title="Include this variant in Stock"></td>'+
              '<td style="padding-left:18px;">'+escM(v.code || '—')+' — '+escM(v.name || (v.code ? '' : 'No variant'))+'</td><td></td>'+
-             '<td class="num">'+escM(rmFmt(v.qty))+'</td><td class="num">'+(on ? escM(rmFmt(v.qty * si.share)) : '—')+'</td></tr>';
+             '<td class="num">'+escM(rmFmt(v.qty))+(rmIqcOf(v) ? '<span class="rm-num-sub">incl. '+escM(rmFmt(rmIqcOf(v)))+' under IQC</span>' : '')+'</td><td class="num">'+(on ? escM(rmFmt(v.qty * si.share)) : '—')+'</td></tr>';
         v.locs.forEach(L=>{
-          h += '<tr class="loc-row"><td class="rm-chk"></td><td class="loc-name">&#128205; '+escM(L.loc)+'</td><td></td><td class="num">'+escM(rmFmt(L.qty))+'</td><td></td></tr>';
+          h += '<tr class="loc-row"><td class="rm-chk"></td><td class="loc-name">&#128205; '+escM(L.loc)+(rmIsIqc(L.loc) ? ' <span class="iqc-badge">Under IQC · counted in stock</span>' : '')+'</td><td></td><td class="num">'+escM(rmFmt(L.qty))+'</td><td></td></tr>';
         });
       });
       if (!si.hasLocs && !si.missing) h += '<tr class="loc-row"><td></td><td class="loc-name rm-muted" colspan="4">Location detail not available — re-run Planning vs Stock to load it.</td></tr>';
@@ -2523,9 +2590,9 @@
 
     // --- detail sheets first (the summary formulas point at them) ---
     // RM Variants: A Key | B Material | C Stock item | D Item code | E Variant code | F Variant name | G Qty | H Share | I Qty × share | J Include
-    const vA = [['Key','Material','Stock item','Item code','Variant code','Variant name','Qty','Share of item','Qty × share','Include (1/0)']];
+    const vA = [['Key','Material','Stock item','Item code','Variant code','Variant name','Qty','Share of item','Qty × share','Include (1/0)','of which Under IQC (in Qty)']];
     // RM Locations: A Key | B Material | C Stock item | D Variant | E Location | F Qty
-    const lA = [['Key','Material','Stock item','Variant','Location','Qty']];
+    const lA = [['Key','Material','Stock item','Variant','Location','Qty','Stock Status']];
     // RM Customer Need: A Line | B Customer | C OA | D Module | E Modules in period | F Material | G Cons/module | H Required | I Count | J Key
     const nA = [['Line','Customer','OA','Module','Modules in period','Material','Consumption / module','Required','Count (1/0)','Key']];
     // RM Open POs: A Key | B Material | C PO No | D Date | E Vendor | F Variant | G Pending Qty | H Price | I Currency | J Project | K Status | L Count | M Stock item | N Item code | O Matched on
@@ -2535,8 +2602,8 @@
       const k = id(i);
       m.stockItems.forEach(si=>{
         si.variants.forEach(v=>{
-          vA.push([k, matName(m), si.desc, si.code, v.code, v.name || (v.code ? '' : 'No variant'), v.qty, si.share, v.qty * si.share, rmVarOn(m, si, v) ? 1 : 0]);
-          v.locs.forEach(L=> lA.push([k, matName(m), si.desc, v.code ? (v.code + (v.name ? ' — ' + v.name : '')) : 'No variant', L.loc, L.qty]));
+          vA.push([k, matName(m), si.desc, si.code, v.code, v.name || (v.code ? '' : 'No variant'), v.qty, si.share, v.qty * si.share, rmVarOn(m, si, v) ? 1 : 0, rmIqcOf(v)]);
+          v.locs.forEach(L=> lA.push([k, matName(m), si.desc, v.code ? (v.code + (v.name ? ' — ' + v.name : '')) : 'No variant', L.loc, L.qty, rmIsIqc(L.loc) ? 'Under IQC (in stock)' : 'In stock']));
         });
       });
       rmModel.orders.forEach(o=>{
@@ -2584,8 +2651,8 @@
     if (!list.length) XLSX.utils.sheet_add_aoa(wsS, [['', opts.selectedOnly ? 'No rows are selected — tick rows in the first column, or untick “Selected rows only”.' : 'No materials match the current filters.']], {origin:'A2'});
 
     finishSheet(wsS, [9,26,46,8,22,16,18,18,18,22,10,9,12,13]);
-    finishSheet(wsV, [9,40,44,14,14,26,13,11,13,12]);
-    finishSheet(wsL, [9,40,44,26,22,12]);
+    finishSheet(wsV, [9,40,44,14,14,26,13,11,13,12,16]);
+    finishSheet(wsL, [9,40,44,26,22,12,20]);
     finishSheet(wsN, [10,30,40,16,14,40,16,14,11,9]);
     finishSheet(wsP, [9,40,16,13,28,16,13,11,10,14,12,11,40,14,16]);
     XLSX.utils.book_append_sheet(wb, wsS, 'RM Summary');
@@ -2616,7 +2683,7 @@
       ['• Days of cover = Stock ÷ daily need (Required ÷ days in the planning period).'],
       ['• Key (RM-001 …) links each material across the sheets — do not change it.'],
       [''],
-      ['RM Locations lists where each variant is stored (reject locations are already excluded). No prices are used, so no money values are shown.'],
+      ['RM Locations lists where each variant is stored (reject locations are already excluded; Under IQC locations are counted and marked in Stock Status). No prices are used, so no money values are shown.'],
     ];
     const wsR = XLSX.utils.aoa_to_sheet(rd);
     wsR['!cols'] = [{wch:130}];

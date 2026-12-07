@@ -2430,6 +2430,8 @@
     </button>
     <div class="sb-submenu" data-parent="modePlan">
       <button class="sb-subitem active" data-pv="dashboard" onclick="switchPlanView('dashboard');sbSetActive(this)">Line Dashboard</button>
+      <button class="sb-subitem" data-pv="fulfil" onclick="switchPlanView('fulfil');sbSetActive(this)">Customer Fulfilment</button>
+      <button class="sb-subitem" data-pv="stockMw" onclick="switchPlanView('stockMw');sbSetActive(this)">Stock in MW</button>
       <button class="sb-subitem" data-pv="customers" onclick="switchPlanView('customers');sbSetActive(this)">Customer Orders</button>
       <button class="sb-subitem" data-pv="customerMaterials" onclick="switchPlanView('customerMaterials');sbSetActive(this)">Customer Materials</button>
       <button class="sb-subitem" data-pv="modules" onclick="switchPlanView('modules');sbSetActive(this)">Module Summary</button>
@@ -2710,6 +2712,14 @@
         <input type="file" id="stockFileInput" accept=".xlsx,.xls" style="display:none">
       </div>
     </div>
+    <div style="flex: 1; min-width: 300px;">
+      <div class="section-label">3. Upload Store Stock Statement <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)">(optional — compared with the Report in “Stock in MW”)</span></div>
+      <div class="upload-zone" id="stmtUpload">
+        <h3 id="stmtUploadName">Drop Store Stock Statement Here</h3>
+        <p>Rejected ignored · Under IQC counted and shown</p>
+        <input type="file" id="stmtFileInput" accept=".xlsx,.xls" style="display:none">
+      </div>
+    </div>
   </div>
   <div id="savedDataBanner" style="display:none; background:linear-gradient(90deg,#d1fae5,#ecfdf5); border:1px solid #6ee7b7; border-radius:8px; padding:10px 16px; margin-bottom:14px; align-items:center; gap:12px; font-size:13px; color:#065f46;">
     <span style="font-size:18px">💾</span>
@@ -2776,6 +2786,8 @@
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom: 10px;">
       <div class="plan-view-tabs" style="margin-bottom:0;">
         <button class="plan-view-tab active" data-planview="dashboard" onclick="switchPlanView('dashboard')">🏭 Line Dashboard</button>
+        <button class="plan-view-tab" data-planview="fulfil" onclick="switchPlanView('fulfil')">🧾 Customer Fulfilment</button>
+        <button class="plan-view-tab" data-planview="stockMw" onclick="switchPlanView('stockMw')">⚖️ Stock in MW</button>
         <button class="plan-view-tab" data-planview="customers" onclick="switchPlanView('customers')">👥 Customer Orders</button>
         <button class="plan-view-tab" data-planview="customerMaterials" onclick="switchPlanView('customerMaterials')">🔗 Customer Materials</button>
         <button class="plan-view-tab" data-planview="modules" onclick="switchPlanView('modules')">📦 Module Summary</button>
@@ -2846,7 +2858,112 @@
         <button class="btn btn-outline dash-mini" onclick="clearOrderMemory()" title="Forget remembered completed / pending history">🧹 Clear order memory</button>
         <span class="dash-note"><b>Pending</b> = quantity still planned from today on. <b>Completed</b> = Order Qty − Pending (never more than what was planned on past dates). <b>Not yet planned</b> = Order Qty − Completed − Pending. Remembered in this browser across uploads of the planning file. Click a line, customer or order to open it; an order shows its materials from the Consumption sheet.</span>
       </div>
+      <div id="planWpSummary"></div>
       <div id="planDashboardBody"></div>
+    </div>
+
+<style>
+  #planWpSummary .ov-card,#planViewFulfil,#planViewStockMw{--ov-line:var(--line,#e5e7eb)}
+  .ov-card{background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden}
+  .ov-card>summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:linear-gradient(90deg,#eef6ff,#fff);cursor:pointer;list-style:none;font-size:13px}
+  .ov-card>summary::-webkit-details-marker,.ov-cust>summary::-webkit-details-marker{display:none}
+  .ov-caret{display:inline-block;width:14px;color:var(--muted);transition:transform .15s}
+  details[open]>summary .ov-caret,tr.open .ov-caret{transform:rotate(90deg)}
+  .ov-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 9px;border-radius:999px;background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;white-space:nowrap;margin-right:4px}
+  .ov-chip.mod{background:#eef6ff;color:#1d4ed8;border-color:#cfe0fb}
+  .ov-chip.warn{background:#fffbeb;color:#92400e;border-color:#fde68a}
+  .ov-note{font-size:11px;color:var(--muted);flex:1 1 280px}
+  .ov-muted{color:var(--muted);font-size:11px}
+  .ov-scroll{overflow-x:auto}
+  .ov-tbl{width:100%;border-collapse:collapse;font-size:12px;background:#fff}
+  .ov-tbl th{background:#f8fafc;text-align:left;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:1}
+  .ov-tbl td{padding:5px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+  .ov-tbl .num,.ov-in .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ov-tbl td.ok,.ov-in td.ok,.ov-calc .ok{color:var(--solar-1);font-weight:700}
+  .ov-tbl td.warn{color:#b45309;font-weight:700}
+  .ov-tbl td.bad,.ov-in td.bad,.ov-calc .bad{color:#b3261e;font-weight:700}
+  .ov-tbl tr.ov-sub td{background:#ecfdf5;font-weight:700}
+  .ov-tbl tr.ov-tot td{background:#0f6e52;color:#fff;font-weight:800}
+  .ov-tbl tr.ov-tot td.ok,.ov-tbl tr.ov-tot td.warn,.ov-tbl tr.ov-tot td.bad{color:#fff}
+  .ov-tbl tr.ov-grp th{text-align:center;font-size:10.5px}
+  .ov-tbl tr.ov-grp th.g-rep{background:#e6f7f1;color:#0b6e4f}
+  .ov-tbl tr.ov-grp th.g-st{background:#eef2ff;color:#3730a3}
+  .ov-tbl tr.ov-grp th.g-diff{background:#fef2f2;color:#991b1b}
+  .ov-tbl tr.ov-row{cursor:pointer}
+  .ov-tbl tr.ov-row:hover td{background:#f8fafc}
+  .ov-tbl tr.ov-bad td{background:#fffafa}
+  .ov-tbl td.ov-mat{max-width:260px;font-size:11.5px}
+  .ov-tbl td.ov-desc{min-width:220px}
+  .ov-tbl td.ov-code{font-family:'JetBrains Mono',monospace;font-size:11px;white-space:nowrap}
+  .ov-tbl td.ov-mw{color:#92400e;font-weight:700}
+  .ov-iqc{display:inline-block;background:#fffbeb;color:#92400e;border:1px solid #fde68a;border-radius:4px;padding:0 5px;font-weight:600}
+  .ov-iqc-s{font-size:10.5px;color:#92400e;font-weight:500}
+  .ov-st{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+  .ov-st-match,.ov-st-ok{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+  .ov-st-mismatch,.ov-st-bad{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+  .ov-st-onlyrep,.ov-st-onlystmt{background:#fef3c7;color:#92400e;border-color:#fde68a}
+  .ov-st-po{background:#dbeafe;color:#1e40af;border-color:#bfdbfe}
+  .ov-st-nostmt{background:#f1f5f9;color:#64748b}
+  .ov-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+  .ov-tl{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink2)}
+  .ov-tl select{padding:3px 6px;border:1px solid var(--line2);border-radius:6px;font-size:12px}
+  .ov-mini{font-size:11px;padding:3px 9px}
+  .ov-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+  .ov-kpi{background:#fff;border:1px solid var(--line);border-left:4px solid #94a3b8;border-radius:10px;padding:10px 12px}
+  .ov-kpi.ok{border-left-color:var(--solar-1)} .ov-kpi.warn{border-left-color:#f59e0b} .ov-kpi.bad{border-left-color:var(--danger)} .ov-kpi.info{border-left-color:#3b82f6}
+  .ov-kpi .l{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+  .ov-kpi .v{font-size:22px;font-weight:800;color:var(--ink);line-height:1.25}
+  .ov-kpi .s{font-size:11px;color:var(--muted)}
+  .ov-empty{padding:18px;color:var(--muted);text-align:center;background:#fff;border:1px dashed var(--line2);border-radius:10px}
+  .ov-empty-cell{text-align:center;color:var(--muted);padding:14px}
+  .ov-cust{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+  .ov-cust>summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;list-style:none;background:linear-gradient(90deg,#f0fdf6,#fff)}
+  .ov-cust>summary:hover{background:#f8fafc}
+  .ov-prio{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;border-radius:999px;background:#0f6e52;color:#fff;font-size:11px;font-weight:800}
+  .ov-cname{font-weight:800;font-size:14px;color:var(--ink)}
+  .ov-sum{margin-left:auto;font-size:12px;color:var(--ink2)}
+  .ov-cbody{padding:6px 14px 14px}
+  .ov-bomrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12px;margin:4px 0 10px}
+  .ov-bomsel select{padding:3px 6px;border:1px solid var(--line2);border-radius:6px;font-size:12px;margin-left:4px}
+  .ov-sub-h,.ov-dt-h{font-size:12px;font-weight:700;color:var(--ink2);margin:12px 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .ov-in{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:6px}
+  .ov-in th{background:#f8fafc;text-align:left;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .ov-in td{padding:3px 8px;border-bottom:1px solid #f1f5f9}
+  .ov-in tr.ov-it td{background:#f8fafc}
+  .ov-in tr.ov-off td{color:#94a3b8;text-decoration:line-through}
+  .ov-in tr.ov-off td:first-child{text-decoration:none}
+  .ov-tbl tr.ov-detail>td{background:#fcfdfc;padding:6px 10px 10px 28px}
+  .ov-dt{max-width:1200px}
+  .ov-calc{font-size:12px;margin:8px 0 2px;padding:6px 10px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;display:inline-block}
+</style>
+    <!-- Customer Fulfilment: per customer — BOM, stock items + variants, pending → required, stock + open PO, to order -->
+    <div id="planViewFulfil" style="display:none;">
+      <div class="ov-toolbar">
+        <div class="section-label" style="margin:0">Customer Fulfilment — pending orders vs stock, open POs and what to order</div>
+        <label class="ov-tl">Priority <select id="ovPrioSel" onchange="ovFulfilPrio(this.value)"><option value="date">Earliest planned date first</option><option value="mw">Largest pending MW first</option></select></label>
+        <label class="ov-tl"><input type="checkbox" onchange="ovFulfilNeedOnly(this.checked)"> Only customers that need ordering</label>
+        <button class="btn btn-outline ov-mini" onclick="ovFulfilExpand(true)">⊞ Expand all</button>
+        <button class="btn btn-outline ov-mini" onclick="ovFulfilExpand(false)">⊟ Collapse all</button>
+        <button class="btn btn-outline ov-mini" onclick="exportPlanningReport()">⇩ Export Excel</button>
+        <span class="ov-note"><b>Pending</b> = quantity planned from today on (order memory). <b>Required</b> = pending modules × consumption of the BOM chosen for the customer. Stock and open POs go to customers in priority order — each customer sees what the earlier ones left. Rejected stock is ignored; stock under IQC is counted. Customer / Module / Line filters above apply.</span>
+      </div>
+      <div id="ovFulfilBody"></div>
+    </div>
+
+    <!-- Stock in MW: Store Stock Report vs Store Stock Statement, item-wise -->
+    <div id="planViewStockMw" style="display:none;">
+      <div class="ov-toolbar">
+        <div class="section-label" style="margin:0">Stock in MW — Store Stock Report vs Store Stock Statement</div>
+        <span id="ovStmtLabel" class="ov-tl"></span>
+        <button class="btn btn-outline ov-mini" onclick="document.getElementById('stmtFileInput').click()">📄 Upload Statement</button>
+        <button class="btn btn-outline ov-mini" onclick="ovClearStmt()">✕ Remove Statement</button>
+        <input type="text" id="ovStockSearch" class="mapping-search" placeholder="Search items…" oninput="ovStockFilter()" style="margin:0;width:200px;padding:5px 10px;font-size:12px;">
+        <label class="ov-tl"><input type="checkbox" id="ovStkMapped" checked onchange="ovStockFilter()"> Only items used in a BOM</label>
+        <label class="ov-tl"><input type="checkbox" id="ovStkMismatch" onchange="ovStockFilter()"> Only mismatches</label>
+        <button class="btn btn-outline ov-mini" onclick="exportPlanningReport()">⇩ Export Excel</button>
+        <span class="ov-note"><b>MW</b> = stock ÷ quantity needed per MW (from the BOM consumption and the plan's Wp mix). Rejected locations are ignored; stock under IQC is counted and shown in its own column. Click a row for the variant-wise split.</span>
+      </div>
+      <div id="ovStockBody"></div>
     </div>
 
     <!-- Customer-wise Summary View -->
@@ -6799,7 +6916,7 @@ window.deployPlanningData = async function() {
   try {
     const shareBody = {
       analysisState: window._latestPlanningState,
-      rawData: window._latestPlanningRaw || null,
+      rawData: (window._ovRawWithStmt ? window._ovRawWithStmt(window._latestPlanningRaw) : window._latestPlanningRaw) || null,
       userName: sessionStorage.getItem('siteUser') || '',
       userPassword: sessionStorage.getItem('sitePass') || ''
     };
@@ -7211,13 +7328,14 @@ setupDropZone('stockUpload', 'stockFileInput', (file) => {
 // ── VIEW SWITCHING ─────────────────────────────────────────────────
 window.switchPlanView = function(view) {
   activePlanView = view;
-  ['dashboard','customers','customerMaterials','modules','consolidated','detailed','capacity','moduleMapping'].forEach(v => {
+  ['dashboard','fulfil','stockMw','customers','customerMaterials','modules','consolidated','detailed','capacity','moduleMapping'].forEach(v => {
     const el = document.getElementById('planView' + v.charAt(0).toUpperCase() + v.slice(1));
     if (el) el.style.display = v === view ? 'block' : 'none';
   });
   document.querySelectorAll('.plan-view-tab').forEach(t => {
     t.classList.toggle('active', t.dataset.planview === view);
   });
+  if (window._ovSchedule) window._ovSchedule();   // Customer Fulfilment / Stock in MW render when shown
 };
 
 // ── SMART STOCK MAPPING ENGINE ──────────────────────────────────────
@@ -7756,18 +7874,18 @@ function runAnalysisAuto() {
       }
 
       // Order memory: split the WHOLE row (not only the selected period) into done (dates before today) and still planned
-      let _done = 0, _future = 0;
+      let _done = 0, _future = 0, _next = 0;
       for (let i = currentDateStartCol; i < row.length; i++) {
         const dd = currentDateHeadersRaw[i] ? parseRawDate(currentDateHeadersRaw[i]) : null;
         if (!dd) continue;
         dd.setHours(0,0,0,0);
         const q = Number(row[i]) || 0;
-        if (dd < _today0) _done += q; else _future += q;
+        if (dd < _today0) _done += q; else { _future += q; if (q > 0 && (!_next || dd.getTime() < _next)) _next = dd.getTime(); }
       }
       const _orderQty = currentOrderQtyCol < currentDateStartCol ? _wpNum(row[currentOrderQtyCol]) : 0;
       let _snapKey = detectModuleType(oaDesc, wp);
       if (customerModuleOverrides[col0] && customerModuleOverrides[col0].modKey) _snapKey = customerModuleOverrides[col0].modKey;
-      planSnapshot.push({ customer: col0, oa: oaDesc, line: currentLine, wp: wp, modKey: _snapKey, orderQty: _orderQty, done: _done, future: _future, inPeriod: futureQty });
+      planSnapshot.push({ customer: col0, oa: oaDesc, line: currentLine, wp: wp, modKey: _snapKey, orderQty: _orderQty, done: _done, future: _future, inPeriod: futureQty, nextDate: _next });
 
       if (futureQty > 0) {
         _dbgInRange++;
@@ -8155,6 +8273,7 @@ function updateOrderTracker(snapshot, fileLabel) {
     a.future += o.future || 0;
     if (o.orderQty > 0) a.orderQty = o.orderQty;   // month sheets are in date order — the latest month's Order Qty wins (orders get revised)
     if (!a.modKey && o.modKey) a.modKey = o.modKey;
+    if (o.nextDate && (!a.nextDate || o.nextDate < a.nextDate)) a.nextDate = o.nextDate;
   });
   Object.keys(agg).forEach(k => {
     const o = agg[k];
@@ -8165,6 +8284,7 @@ function updateOrderTracker(snapshot, fileLabel) {
     if (o.modKey) t.modKey = o.modKey;
     if (o.orderQty > 0) t.orderQty = o.orderQty;
     t.pending = o.future || 0;
+    t.nextDate = o.nextDate || 0;   // first date (from today) the order is planned on
     // Quantity planned on past dates, remembered even when a later file no longer has those months
     t.doneMax = Math.max(t.doneMax || 0, o.done || 0);
     // Unfinished quantities get re-planned into later months, so "planned in the past" can be more than was
@@ -8236,6 +8356,7 @@ function _dOrderBom(o, consolidated) {
 function renderPlanDashboard(orders, consolidated) {
   const host = document.getElementById('planDashboardBody');
   if (!host) return;
+  if (window._ovSchedule) window._ovSchedule();   // Wp table + Fulfilment / Stock in MW follow every analysis / filter change
   orders = Array.isArray(orders) ? orders : [];
   window._dashOrders = orders;
   window._dashConsolidated = consolidated || null;
@@ -8748,6 +8869,7 @@ function renderConsolidatedTable(consolidated) {
 function renderCustomerMaterials(customerOrders, consolidated) {
   const container = document.getElementById('customerMaterialsContainer');
   if (!container) return;
+  if (window._ovSchedule) window._ovSchedule();   // stock mapping / variant changes also update Customer Fulfilment
 
   // Group orders by customer
   const custMap = {};
@@ -10383,7 +10505,9 @@ function _planExtraSheets(XS, wb, orders) {
     numFmts: { 4: '#,##0', 8: '#,##0.######', 9: '#,##0.000' }
   });
   XS.utils.book_append_sheet(wb, wsMat, 'Order Materials');
-  return ['Line Dashboard', 'Order Materials'];
+  let _ovNames = [];
+  try { _ovNames = window._ovExportSheets ? window._ovExportSheets(XS, wb) : []; } catch (e) { console.warn('Wp / Stock in MW / Fulfilment sheets skipped', e); }
+  return ['Line Dashboard', 'Order Materials'].concat(_ovNames);
 }
 
 window.exportActiveExcel = function() {
@@ -10669,6 +10793,7 @@ document.getElementById('rateRMB').addEventListener('change', (e) => {
 window.filterPlanViews = function() {
   const term = document.getElementById('planSearchBox').value.toLowerCase();
   _dashSearch(term);
+  if (window._ovSearch) window._ovSearch(term);
   // Filter customer order rows — mark with data attr, then apply column filters
   document.querySelectorAll('#planOrderBody tr').forEach(tr => {
     const matchesSearch = !term || tr.textContent.toLowerCase().includes(term);
@@ -11054,6 +11179,7 @@ async function loadAnalysisState() {
             if (shared.rawData.planRaw && shared.rawData.planRaw.length) planRaw = shared.rawData.planRaw;
             if (shared.rawData.stockRaw && shared.rawData.stockRaw.length) stockRaw = shared.rawData.stockRaw;
             if (shared.rawData.planFmt && shared.rawData.planFmt.length) planFmt = shared.rawData.planFmt;
+            if (shared.rawData.stmt && window._ovAdoptStmt) window._ovAdoptStmt(shared.rawData.stmt);
           }
           // Cache locally so next load is instant
           analysisDB.save('rmAnalysisState', data).catch(() => {});
@@ -13964,6 +14090,742 @@ window.umSwitchTab = function(tab) {
     document.addEventListener('click', swallow, true);
     setTimeout(function(){ document.removeEventListener('click', swallow, true); }, 0);
   });
+})();
+</script>
+<script>
+/* ═══ PLANNING OVERVIEW ═══════════════════════════════════════════════════════════════════════
+   1) Wp-wise modules table (on the Line Dashboard)
+   2) Stock in MW — Store Stock Report vs Store Stock Statement, item-wise, in MW, mismatches flagged
+   3) Customer Fulfilment — per customer: BOM, fetched stock items + variants (tick / untick), pending qty
+      from the plan → required, stock + open PO used (waterfall by priority) → how much more to order
+   Rejected stock is ignored everywhere. Stock Under IQC is counted, and shown as "under IQC".
+   Uses the planning page's own data (lastAnalysis, aggregatedStock, orderTracker, modules, mappings).
+════════════════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  const OV_STMT_IDB = 'rmStmtV1';            // IndexedDB key: { name, ts, rows:[[code,desc,vc,vn,loc,qty,uom,status]] }
+  const OV_BOM_LS = 'planCustBomV1';         // { customer: { orderModuleKey: bomModuleKey } }
+  const OV_PRIO_LS = 'planFulfilPrioV1';     // 'date' | 'mw'
+  let ovStmt = null;
+  let ovBom = ovLoadJson(OV_BOM_LS);
+  let ovPrio = (function () { try { return localStorage.getItem(OV_PRIO_LS) || 'date'; } catch (e) { return 'date'; } })();
+  let ovFul = null;            // fulfilment model (see ovBuildFulfil)
+  let ovStk = null;            // stock-in-MW model (see ovBuildStock)
+  const ovOpen = new Set();    // open customer cards / material rows / stock rows
+  let ovStkMismatchOnly = false, ovStkMappedOnly = true, ovFulNeedOnly = false;
+  let ovTimer = null;
+
+  function ovLoadJson(k) { try { const v = JSON.parse(localStorage.getItem(k) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
+  function ovSaveJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  const N = v => { const x = Number(String(v == null ? '' : v).replace(/[, ]/g, '')); return isFinite(x) ? x : 0; };
+  const nrm = s => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim();
+  const vnrm = s => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const E = s => escHtml(s == null ? '' : s);
+  const F = (n, d) => _dFmt(n, d);
+  const MWt = w => _dMW(w);                       // watts → "0.000" MW
+  const fmtMW = mw => (mw == null || !isFinite(mw)) ? '—' : Number(mw).toLocaleString('en-IN', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const fmtDate = ts => ts ? new Date(ts).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) : '—';
+  const attr = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+  // Location / status text → 'rej' (ignored) | 'iqc' (counted, shown apart) | 'ok'
+  function ovLocStatus(loc, status) {
+    const L = (String(loc == null ? '' : loc) + ' ' + String(status == null ? '' : status)).toUpperCase();
+    return L.includes('REJ') ? 'rej' : (L.includes('IQC') ? 'iqc' : 'ok');
+  }
+  window._ovLocStatus = ovLocStatus;
+
+  // Any stock grid (Report or Statement) → compact rows [code, desc, variantCode, variantName, location, qty, uom, status]
+  function ovCompactRows(raw) {
+    if (!Array.isArray(raw) || !raw.length) return [];
+    let hi = -1;
+    for (let i = 0; i < Math.min(raw.length, 30); i++) {
+      const rl = (raw[i] || []).map(c => String(c).toLowerCase());
+      if (rl.some(h => h.includes('description')) && rl.some(h => h === 'quantity' || h.includes('qty') || h.includes('available') || h.includes('closing'))) { hi = i; break; }
+    }
+    if (hi < 0) return [];
+    const H = (raw[hi] || []).map(c => String(c).toLowerCase().trim());
+    const f = p => H.findIndex(p);
+    const cDesc = f(h => h.includes('description') && !h.includes('variant'));
+    let cQty = f(h => h.includes('available'));
+    if (cQty < 0) cQty = f(h => h.includes('closing') && (h.includes('qty') || h.includes('stock') || h.includes('quantity') || h.includes('bal')));
+    if (cQty < 0) cQty = f(h => (h === 'quantity' || h.includes('qty')) && !/min|msl|required|bom|max|reorder|order/.test(h));
+    const cCode = f(h => h === 'item code' || h === 'material code' || h === 'code' || h === 'item no' || h === 'item no.' || h.includes('item code') || h.includes('material code') || h.includes('item no'));
+    const cVc = f(h => h.includes('variant') && !h.includes('name') && !h.includes('description'));
+    const cVn = f(h => h.includes('variant name') || h.includes('variant description'));
+    const cLoc = f(h => h.includes('location') || h === 'whs' || h.includes('warehouse'));
+    const cUom = f(h => h.includes('unit of') || h === 'uom' || h === 'unit');
+    const cSt = f(h => h === 'status' || h.includes('stock status') || h.includes('quality status') || h.includes('stock type'));
+    if (cDesc < 0 || cQty < 0) return [];
+    const s = (r, c) => c >= 0 ? String(r[c] == null ? '' : r[c]).trim() : '';
+    const out = [];
+    for (let i = hi + 1; i < raw.length; i++) {
+      const r = raw[i] || [];
+      const desc = s(r, cDesc), q = N(r[cQty]);
+      if (!desc || !q || /^(grand\s*)?total$/i.test(desc)) continue;
+      out.push([s(r, cCode), desc, s(r, cVc), s(r, cVn), s(r, cLoc), q, s(r, cUom), s(r, cSt)]);
+    }
+    return out;
+  }
+  window._ovCompactRows = ovCompactRows;
+
+  // Compact rows → items keyed by item code (else description): qty (excl. rejected, incl. IQC), iqc, rej, variants
+  function ovAggregate(rows) {
+    const byKey = {};
+    (rows || []).forEach(r => {
+      const code = r[0], desc = r[1], vc = r[2], vn = r[3], loc = r[4], q = N(r[5]), uom = r[6], st = r[7];
+      const k = code ? 'c:' + nrm(code) : 'd:' + nrm(desc);
+      const a = byKey[k] || (byKey[k] = { key: k, code, desc, uom, qty: 0, iqc: 0, rej: 0, vars: {}, nRej: 0 });
+      if (!a.uom && uom) a.uom = uom;
+      const s = ovLocStatus(loc, st);
+      const v = a.vars[vc] || (a.vars[vc] = { code: vc, name: vn, qty: 0, iqc: 0, rej: 0 });
+      if (!v.name && vn) v.name = vn;
+      if (s === 'rej') { a.rej += q; v.rej += q; a.nRej++; }
+      else { a.qty += q; v.qty += q; if (s === 'iqc') { a.iqc += q; v.iqc += q; } }
+    });
+    const byCode = {}, byDesc = {};
+    Object.values(byKey).forEach(a => { if (a.code) byCode[nrm(a.code)] = a; if (!byDesc[nrm(a.desc)]) byDesc[nrm(a.desc)] = a; });
+    return { byKey, byCode, byDesc };
+  }
+  window._ovAggregate = ovAggregate;
+
+  // ── module Wp helpers ──
+  function ovModWp() {
+    const acc = {};
+    const add = (k, q, wp) => { if (!k || !(wp > 0)) return; const a = acc[k] || (acc[k] = { q: 0, w: 0 }); a.q += (q > 0 ? q : 1); a.w += (q > 0 ? q : 1) * wp; };
+    ((lastAnalysis && lastAnalysis.customerOrders) || []).forEach(o => add(o.modKey, o.qty, o.wp));
+    if (!Object.keys(acc).length) Object.values(orderTracker || {}).forEach(t => add(t.modKey, t.pending, t.wp));
+    const out = {}; Object.keys(acc).forEach(k => { out[k] = acc[k].w / acc[k].q; });
+    return out;
+  }
+
+  // ══════════════════════════ 1) Wp-wise modules ══════════════════════════
+  function ovWpRows() {
+    const rows = _dashMergedRows(window._dashOrders || []);
+    const g = {};
+    rows.forEach(r => {
+      const k = (r.o.modKey || '?') + '|' + r.o.wp;
+      const a = g[k] || (g[k] = { mod: r.o.modKey || '?', wp: r.o.wp || 0, orders: 0, cust: new Set(), orderQty: 0, completed: 0, pending: 0, inPeriod: 0 });
+      a.orders++; a.cust.add(r.o.customer); a.orderQty += r.orderQty; a.completed += r.completed; a.pending += r.pending; a.inPeriod += r.inPeriod;
+    });
+    return Object.values(g).sort((a, b) => _dModName(a.mod).localeCompare(_dModName(b.mod)) || a.wp - b.wp);
+  }
+  function ovRenderWp() {
+    const host = document.getElementById('planWpSummary'); if (!host) return;
+    const list = ovWpRows();
+    if (!list.length) { host.innerHTML = ''; return; }
+    const open = !ovOpen.has('WP-closed');
+    const tr = (a, cls, label, wpTxt) => '<tr class="' + (cls || '') + '"><td>' + label + '</td><td class="num">' + wpTxt + '</td><td class="num">' + F(a.orders) + '</td><td class="num">' + F(a.cust.size !== undefined ? a.cust.size : a.cust) +
+      '</td><td class="num">' + (a.orderQty ? F(a.orderQty) : '—') + '</td><td class="num ok">' + F(a.completed) + '</td><td class="num warn">' + F(a.pending) + '</td><td class="num">' + MWt(a.pendW) +
+      '</td><td class="num"><b>' + F(a.inPeriod) + '</b></td><td class="num">' + MWt(a.perW) + '</td><td class="num bad">' + F(Math.max(0, a.orderQty - a.completed - a.pending)) + '</td></tr>';
+    let body = '', mods = {};
+    const tot = { orders: 0, cust: new Set(), orderQty: 0, completed: 0, pending: 0, inPeriod: 0, pendW: 0, perW: 0 };
+    list.forEach(a => { (mods[a.mod] = mods[a.mod] || []).push(a); });
+    Object.keys(mods).forEach(m => {
+      const sub = { orders: 0, cust: new Set(), orderQty: 0, completed: 0, pending: 0, inPeriod: 0, pendW: 0, perW: 0 };
+      mods[m].forEach(a => {
+        a.pendW = a.pending * a.wp; a.perW = a.inPeriod * a.wp;
+        body += tr(a, '', '<span class="mod-badge">' + E(_dModName(m)) + '</span>', F(a.wp, 1));
+        ['orders', 'orderQty', 'completed', 'pending', 'inPeriod', 'pendW', 'perW'].forEach(k => { sub[k] += a[k]; tot[k] += a[k]; });
+        a.cust.forEach(c => { sub.cust.add(c); tot.cust.add(c); });
+      });
+      if (mods[m].length > 1) body += tr(sub, 'ov-sub', E(_dModName(m)) + ' — total', '');
+    });
+    body += tr(tot, 'ov-tot', 'All modules — total', '');
+    host.innerHTML = '<details class="ov-card" id="ovWpCard"' + (open ? ' open' : '') + '><summary><span class="ov-caret">▸</span><b>Wp-wise modules</b>' +
+      '<span class="ov-chip">' + F(tot.inPeriod) + ' pcs in period · ' + MWt(tot.perW) + ' MW</span><span class="ov-chip warn">Pending ' + F(tot.pending) + ' pcs · ' + MWt(tot.pendW) + ' MW</span>' +
+      '<span class="ov-note">Same period and filters as the Line Dashboard below · Pending / Completed from the order memory</span></summary>' +
+      '<div class="ov-scroll"><table class="ov-tbl"><thead><tr><th>Module</th><th class="num">Wp</th><th class="num">Orders</th><th class="num">Customers</th><th class="num">Order Qty</th><th class="num">Completed</th><th class="num">Pending</th><th class="num">Pending MW</th><th class="num">In selected period</th><th class="num">MW in period</th><th class="num">Not yet planned</th></tr></thead><tbody>' +
+      body + '</tbody></table></div></details>';
+    const card = document.getElementById('ovWpCard');
+    if (card) card.addEventListener('toggle', () => { if (card.open) ovOpen.delete('WP-closed'); else ovOpen.add('WP-closed'); });
+  }
+
+  // ══════════════════════════ 2) Stock in MW (Report vs Statement) ══════════════════════════
+  function ovBuildStock() {
+    const cons = (lastAnalysis && lastAnalysis.consolidated) || {};
+    const rep = ovAggregate(ovCompactRows(typeof stockRaw !== 'undefined' ? stockRaw : []));
+    const st = ovStmt && ovStmt.rows && ovStmt.rows.length ? ovAggregate(ovStmt.rows) : null;
+    const modW = {}; let planW = 0;
+    ((lastAnalysis && lastAnalysis.customerOrders) || []).forEach(o => { if (!o.modKey) return; const w = (o.qty || 0) * (o.wp || 0); modW[o.modKey] = (modW[o.modKey] || 0) + w; planW += w; });
+    const wpOf = ovModWp();
+    // stock description → BOM materials mapped to it (as in Planning)
+    const mats = {};
+    Object.keys(cons).forEach(mk => {
+      const m = cons[mk];
+      if (!m || m.status === 'discarded' || discardedMaterials.has(mk) || discardedMaterials.has(m.baseMaterialKey)) return;
+      ((m.stockResult && m.stockResult.items) || []).forEach(it => { const k = nrm(it.desc); (mats[k] = mats[k] || []).push(m); });
+    });
+    const cpmOf = list => {
+      if (!list || !list.length) return null;
+      let R = 0; const mods = new Set(), pm = {};
+      list.forEach(m => { R += m.requiredQty || 0; mods.add(m.modKey); pm[m.modKey] = (pm[m.modKey] || 0) + (m.perModule || 0); });
+      let W = 0; mods.forEach(k => { W += modW[k] || 0; });
+      if (R > 0 && W > 0) return R / (W / 1e6);
+      const k = [...mods][0]; const wp = wpOf[k] || 0;
+      return pm[k] > 0 && wp > 0 ? pm[k] / (wp / 1e6) : null;
+    };
+    const used = new Set(), rows = [];
+    const mk = (r, s) => {
+      const list = mats[nrm(r ? r.desc : s.desc)] || (s && mats[nrm(s.desc)]) || null;
+      const cpm = cpmOf(list);
+      const matLabel = list ? [...new Set(list.map(m => m.group + ' — ' + m.spec))].join(' | ') : '';
+      const modsTxt = list ? [...new Set(list.map(m => m.modName || _dModName(m.modKey)))].join(', ') : '';
+      let status = 'nostmt';
+      if (st) status = r && s ? (Math.abs(r.qty - s.qty) <= Math.max(1e-6, Math.abs(r.qty) * 1e-9) ? 'match' : 'mismatch') : (r ? 'onlyrep' : 'onlystmt');
+      const it = r || s;
+      return { key: (r ? r.key : 'S' + s.key), code: it.code || (s && s.code) || '', desc: it.desc, uom: it.uom || (s && s.uom) || '', mapped: !!list, matLabel, modsTxt, cpm, r, s, status,
+        rMW: r && cpm ? r.qty / cpm : null, sMW: s && cpm ? s.qty / cpm : null };
+    };
+    Object.values(rep.byKey).forEach(r => {
+      let s = null;
+      if (st) { s = (r.code && st.byCode[nrm(r.code)]) || st.byDesc[nrm(r.desc)] || null; if (s) used.add(s.key); }
+      rows.push(mk(r, s));
+    });
+    if (st) Object.values(st.byKey).forEach(s => { if (!used.has(s.key)) rows.push(mk(null, s)); });
+    const order = { mismatch: 0, onlystmt: 1, onlyrep: 2, match: 3, nostmt: 4 };
+    rows.sort((a, b) => (b.mapped - a.mapped) || (order[a.status] - order[b.status]) || String(a.matLabel).localeCompare(String(b.matLabel)) || String(a.desc).localeCompare(String(b.desc)));
+    return { rows, hasStmt: !!st, planW, repRows: Object.keys(rep.byKey).length, stName: ovStmt ? ovStmt.name : '', stTs: ovStmt ? ovStmt.ts : 0 };
+  }
+  const ST_LABEL = { match: 'Match', mismatch: 'Mismatch', onlyrep: 'Only in Report', onlystmt: 'Only in Statement', nostmt: '—' };
+  function ovStkVisible(r, term) {
+    if (ovStkMappedOnly && !r.mapped) return false;
+    if (ovStkMismatchOnly && !(r.status === 'mismatch' || r.status === 'onlyrep' || r.status === 'onlystmt')) return false;
+    if (term && !(r.desc + ' ' + r.code + ' ' + r.matLabel + ' ' + r.modsTxt).toLowerCase().includes(term)) return false;
+    return true;
+  }
+  function ovRenderStock() {
+    const host = document.getElementById('ovStockBody'); if (!host) return;
+    if (!lastAnalysis || typeof stockRaw === 'undefined' || !stockRaw.length) { host.innerHTML = '<div class="ov-empty">Upload the planning sheet and the Store Stock Report first.</div>'; return; }
+    ovStk = ovBuildStock();
+    const S = ovStk;
+    const scope = S.rows.filter(r => !ovStkMappedOnly || r.mapped);
+    const cnt = k => scope.filter(r => r.status === k).length;
+    const iqcItems = scope.filter(r => (r.r && r.r.iqc) || (r.s && r.s.iqc)).length;
+    const rejRows = scope.reduce((s, r) => s + (r.r ? r.r.nRej : 0) + (r.s ? r.s.nRej : 0), 0);
+    let h = '<div class="ov-kpis">' +
+      '<div class="ov-kpi"><div class="l">Items' + (ovStkMappedOnly ? ' used in BOM' : '') + '</div><div class="v">' + F(scope.length) + '</div><div class="s">plan in period ' + MWt(S.planW) + ' MW</div></div>' +
+      (S.hasStmt ? '<div class="ov-kpi ok"><div class="l">Match</div><div class="v">' + F(cnt('match')) + '</div><div class="s">same qty in both files</div></div>' +
+        '<div class="ov-kpi bad"><div class="l">Mismatch</div><div class="v">' + F(cnt('mismatch')) + '</div><div class="s">qty differs</div></div>' +
+        '<div class="ov-kpi warn"><div class="l">Only in one file</div><div class="v">' + F(cnt('onlyrep') + cnt('onlystmt')) + '</div><div class="s">' + F(cnt('onlyrep')) + ' only Report · ' + F(cnt('onlystmt')) + ' only Statement</div></div>'
+        : '<div class="ov-kpi warn"><div class="l">Store Stock Statement</div><div class="v">—</div><div class="s">upload it to compare with the Report</div></div>') +
+      '<div class="ov-kpi"><div class="l">Under IQC</div><div class="v">' + F(iqcItems) + '</div><div class="s">items with IQC stock (counted)</div></div>' +
+      '<div class="ov-kpi"><div class="l">Rejected</div><div class="v">' + F(rejRows) + '</div><div class="s">stock lines ignored</div></div></div>';
+    const term = ((document.getElementById('ovStockSearch') || {}).value || '').toLowerCase().trim();
+    const vis = S.rows.filter(r => ovStkVisible(r, term));
+    h += '<div class="ov-scroll"><table class="ov-tbl ov-stk"><thead><tr class="ov-grp"><th colspan="5">Item</th><th colspan="4" class="g-rep">Store Stock Report</th><th colspan="3" class="g-st">Store Stock Statement</th><th colspan="3" class="g-diff">Difference (Report − Statement)</th></tr>' +
+      '<tr><th>Used for (BOM material)</th><th>Item code</th><th>Item description</th><th>UOM</th><th class="num" title="Quantity of this item needed per MW of the plan (from the BOM consumption and the plan\'s Wp mix)">Qty per MW</th>' +
+      '<th class="num">Stock</th><th class="num">of which under IQC</th><th class="num">Rejected (ignored)</th><th class="num">MW</th>' +
+      '<th class="num">Stock</th><th class="num">of which under IQC</th><th class="num">MW</th>' +
+      '<th class="num">Qty</th><th class="num">MW</th><th>Status</th></tr></thead><tbody>';
+    if (!vis.length) h += '<tr><td colspan="15" class="ov-empty-cell">No items match.</td></tr>';
+    vis.slice(0, 1500).forEach(r => {
+      const open = ovOpen.has('S|' + r.key);
+      const dq = r.r && r.s ? r.r.qty - r.s.qty : null;
+      const dmw = r.rMW != null && r.sMW != null ? r.rMW - r.sMW : null;
+      const bad = r.status === 'mismatch' || r.status === 'onlyrep' || r.status === 'onlystmt';
+      h += '<tr class="ov-row' + (bad ? ' ov-bad' : '') + (open ? ' open' : '') + '" data-ok="S|' + attr(r.key) + '">' +
+        '<td class="ov-mat">' + (r.mapped ? E(r.matLabel) + (r.modsTxt ? ' <span class="ov-muted">(' + E(r.modsTxt) + ')</span>' : '') : '<span class="ov-muted">not used in any BOM</span>') + '</td>' +
+        '<td class="ov-code">' + E(r.code || '—') + '</td><td class="ov-desc"><span class="ov-caret">▸</span>' + E(r.desc) + '</td><td>' + E(r.uom) + '</td>' +
+        '<td class="num">' + (r.cpm ? F(r.cpm, 3) : '—') + '</td>' +
+        '<td class="num">' + (r.r ? '<b>' + F(r.r.qty, 3) + '</b>' : '—') + '</td><td class="num">' + (r.r && r.r.iqc ? '<span class="ov-iqc">' + F(r.r.iqc, 3) + '</span>' : '—') + '</td><td class="num ov-muted">' + (r.r && r.r.rej ? F(r.r.rej, 3) : '—') + '</td>' +
+        '<td class="num ov-mw">' + (r.rMW != null ? fmtMW(r.rMW) : '—') + '</td>' +
+        '<td class="num">' + (r.s ? '<b>' + F(r.s.qty, 3) + '</b>' : '—') + '</td><td class="num">' + (r.s && r.s.iqc ? '<span class="ov-iqc">' + F(r.s.iqc, 3) + '</span>' : '—') + '</td>' +
+        '<td class="num ov-mw">' + (r.sMW != null ? fmtMW(r.sMW) : '—') + '</td>' +
+        '<td class="num' + (dq ? ' bad' : '') + '">' + (dq == null ? '—' : (dq > 0 ? '+' : '') + F(dq, 3)) + '</td><td class="num' + (dmw ? ' bad' : '') + '">' + (dmw == null ? '—' : (dmw > 0 ? '+' : '') + fmtMW(dmw)) + '</td>' +
+        '<td><span class="ov-st ov-st-' + r.status + '">' + ST_LABEL[r.status] + '</span></td></tr>';
+      if (open) h += '<tr class="ov-detail"><td colspan="15">' + ovStockVarHTML(r) + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    if (vis.length > 1500) h += '<div class="ov-note">Showing the first 1,500 of ' + F(vis.length) + ' items — use the search box to narrow down.</div>';
+    host.innerHTML = h;
+    const lab = document.getElementById('ovStmtLabel');
+    if (lab) lab.innerHTML = S.hasStmt ? '✓ Statement: <b>' + E(S.stName) + '</b> · ' + fmtDate(S.stTs) : 'No Store Stock Statement yet';
+  }
+  function ovStockVarHTML(r) {
+    const codes = new Set(Object.keys((r.r && r.r.vars) || {}).concat(Object.keys((r.s && r.s.vars) || {})));
+    let h = '<table class="ov-in"><thead><tr><th>Variant</th><th class="num">Report stock</th><th class="num">of which under IQC</th><th class="num">Rejected (ignored)</th><th class="num">Statement stock</th><th class="num">of which under IQC</th><th class="num">Difference</th></tr></thead><tbody>';
+    [...codes].sort().forEach(c => {
+      const a = r.r && r.r.vars[c], b = r.s && r.s.vars[c];
+      const nm = (a && a.name) || (b && b.name) || '';
+      const d = a && b ? a.qty - b.qty : null;
+      h += '<tr><td>' + E(c || '—') + (nm ? ' — ' + E(nm) : (c ? '' : ' No variant')) + '</td><td class="num">' + (a ? F(a.qty, 3) : '—') + '</td><td class="num">' + (a && a.iqc ? '<span class="ov-iqc">' + F(a.iqc, 3) + '</span>' : '—') +
+        '</td><td class="num ov-muted">' + (a && a.rej ? F(a.rej, 3) : '—') + '</td><td class="num">' + (b ? F(b.qty, 3) : '—') + '</td><td class="num">' + (b && b.iqc ? '<span class="ov-iqc">' + F(b.iqc, 3) + '</span>' : '—') +
+        '</td><td class="num' + (d ? ' bad' : '') + '">' + (d == null ? (a && b ? '—' : (a ? 'only Report' : 'only Statement')) : (d > 0 ? '+' : '') + F(d, 3)) + '</td></tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  // Statement upload (read here, independent of the Planning stock — it never changes the analysis)
+  function ovReadStmtFile(file) {
+    if (!file) return;
+    if (typeof XLSX === 'undefined') { alert('Excel library still loading — please try again in a moment.'); return; }
+    const lab = document.getElementById('stmtUploadName');
+    if (lab) lab.textContent = '⏳ Reading ' + file.name + '…';
+    const rd = new FileReader();
+    rd.onload = e => {
+      try {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        let best = [];
+        wb.SheetNames.forEach(sn => {
+          const ws = wb.Sheets[sn]; if (!ws || !ws['!ref']) return;
+          const rows = ovCompactRows(XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }));
+          if (rows.length > best.length) best = rows;
+        });
+        if (!best.length) { alert('No stock rows found in ' + file.name + '.\nThe sheet needs an Item Description column and a Quantity / Available / Closing qty column.'); if (lab) lab.textContent = '⚠ No stock rows in ' + file.name; return; }
+        ovSetStmt({ name: file.name, ts: Date.now(), rows: best });
+        if (lab) lab.textContent = '✓ ' + file.name + ' — ' + F(best.length) + ' stock lines';
+        const z = document.getElementById('stmtUpload'); if (z) { z.style.borderColor = 'var(--solar-2)'; z.style.background = 'var(--solar-bg)'; }
+      } catch (err) { console.error('[Statement]', err); alert('Could not read ' + file.name + ': ' + (err.message || err)); if (lab) lab.textContent = '⚠ Error reading file'; }
+    };
+    rd.readAsArrayBuffer(file);
+    const inp = document.getElementById('stmtFileInput'); if (inp) setTimeout(() => { inp.value = ''; }, 0);
+  }
+  function ovSetStmt(st, noSave) {
+    ovStmt = st && Array.isArray(st.rows) ? st : null;
+    if (!noSave) analysisDB.save(OV_STMT_IDB, ovStmt).catch(() => {});
+    const lab = document.getElementById('stmtUploadName');
+    if (lab && ovStmt) lab.textContent = '✓ ' + ovStmt.name + ' — ' + F(ovStmt.rows.length) + ' stock lines';
+    ovSchedule();
+  }
+  window._ovSetStmt = ovSetStmt;
+  window._ovGetStmt = () => ovStmt;
+  // Deployed planning data carries the statement too; adopt it when it is newer than this browser's copy
+  window._ovAdoptStmt = function (st) { if (st && Array.isArray(st.rows) && st.rows.length && (!ovStmt || (st.ts || 0) > (ovStmt.ts || 0))) ovSetStmt(st); };
+  window._ovRawWithStmt = function (raw) { if (!raw) return raw; return ovStmt ? Object.assign({}, raw, { stmt: ovStmt }) : raw; };
+  window.ovClearStmt = function () {
+    if (!ovStmt || !confirm('Remove the Store Stock Statement from this browser?')) return;
+    ovStmt = null; analysisDB.remove(OV_STMT_IDB).catch(() => {});
+    const lab = document.getElementById('stmtUploadName'); if (lab) lab.textContent = 'Drop Store Stock Statement Here';
+    ovSchedule();
+  };
+
+  // ══════════════════════════ 3) Customer Fulfilment ══════════════════════════
+  function ovPoOpenRows() {
+    let rows = [];
+    try { const d = JSON.parse(localStorage.getItem('poDataV1') || 'null'); rows = d && Array.isArray(d.rows) ? d.rows : []; } catch (e) { rows = []; }
+    const CLOSED = ['received', 'short close', 'shortclose', 'short-close', 'shortclosed', 'cancelled', 'canceled', 'closed', 'complete', 'completed', 'paid', 'rejected', 'done'];
+    const out = [];
+    rows.forEach((r, i) => {
+      const pn = String(r.poNo == null ? '' : r.poNo).trim();
+      if (!pn || pn === '0') return;
+      if (CLOSED.includes(String(r.status || '').trim().toLowerCase())) return;
+      const q = N(r.pendingQty); if (!(q > 0)) return;
+      out.push({ id: i, r, qty: q, code: nrm(r.itemCode), desc: nrm(r.desc), vk: vnrm(r.variant) });
+    });
+    return out;
+  }
+  function ovVariantsOf(desc) {
+    const a = aggregatedStock[desc]; if (!a) return [];
+    const vars = a.variants || {}, names = a.variantNames || {};
+    const list = Object.keys(vars).map(c => ({ code: c, name: names[c] || '', qty: N(vars[c]), iqc: 0 }));
+    const sumV = list.reduce((s, v) => s + v.qty, 0);
+    const rest = N(a.qty) - sumV;
+    if (rest > 1e-9 || !list.length) list.push({ code: '', name: 'No variant', qty: list.length ? rest : N(a.qty), iqc: 0 });
+    const by = new Map(list.map(v => [v.code, v]));
+    Object.keys(a.locs || {}).forEach(k => {
+      const i = k.indexOf('|||'); const vc = i < 0 ? '' : k.slice(0, i), loc = i < 0 ? k : k.slice(i + 3);
+      if (ovLocStatus(loc) !== 'iqc') return;
+      const v = by.get(vc) || by.get(''); if (v) v.iqc += N(a.locs[k]);
+    });
+    return list;
+  }
+  function ovSelVariants(cust, mk, desc) {
+    const s = customerVariantSelections[cust + '|||' + mk + '|||' + desc] || stockVariantSelections[mk + '|||' + desc];
+    return Array.isArray(s) ? s : null;     // null = every variant counts
+  }
+  function ovBuildFulfil() {
+    const fc = _msValues('planFilterCustomer'), fm = _msValues('planFilterModule'), fl = _msValues('planFilterLine');
+    const orders = Object.keys(orderTracker || {}).map(k => Object.assign({ key: k }, orderTracker[k]))
+      .filter(t => !t.removed && (t.pending || 0) > 0)
+      .filter(t => (!fc.length || fc.includes(t.customer)) && (!fm.length || fm.includes(t.modKey)) && (!fl.length || fl.includes(t.line || '')));
+    const custs = {};
+    orders.forEach(t => {
+      const c = custs[t.customer] || (custs[t.customer] = { name: t.customer, orders: [], pend: 0, pendW: 0, next: 0, lines: new Set() });
+      c.orders.push(t); c.pend += t.pending; c.pendW += t.pending * (t.wp || 0); c.lines.add(t.line || '');
+      if (t.nextDate && (!c.next || t.nextDate < c.next)) c.next = t.nextDate;
+    });
+    const list = Object.values(custs).sort(ovPrio === 'mw'
+      ? (a, b) => b.pendW - a.pendW
+      : (a, b) => ((a.next || 9e15) - (b.next || 9e15)) || (b.pendW - a.pendW));
+    const pools = {};           // "desc|||variant" → stock left
+    const poOpen = ovPoOpenRows();
+    const poLeft = {};          // PO row id → qty left
+    poOpen.forEach(p => { poLeft[p.id] = p.qty; });
+    const tot = { pend: 0, pendW: 0, need: 0, poCover: 0, stockCover: 0, nofetch: 0, mats: 0 };
+    list.forEach((c, ci) => {
+      c.prio = ci + 1;
+      tot.pend += c.pend; tot.pendW += c.pendW;
+      const bomSel = ovBom[c.name] || {};
+      const mats = {}, order = [];
+      c.orders.forEach(t => {
+        t.bom = bomSel[t.modKey] && modules.some(m => m.key === bomSel[t.modKey]) ? bomSel[t.modKey] : t.modKey;
+        const mod = modules.find(m => m.key === t.bom);
+        t.bomMissing = !mod;
+        if (!mod) return;
+        mod.rows.forEach(row => {
+          const mk = row.group + '|||' + row.spec;
+          if (discardedMaterials.has(mk)) return;
+          const cons = consumption(row);
+          if (!(cons > 0)) return;
+          let m = mats[mk];
+          if (!m) { m = mats[mk] = { mk, group: row.group, spec: row.spec, uom: row.uom, mods: 0, req: 0, boms: new Set() }; order.push(m); }
+          m.mods += t.pending; m.req += cons * t.pending; m.boms.add(mod.name);
+        });
+      });
+      c.mats = order;
+      c.need = 0; c.poUsedN = 0; c.nofetch = 0;
+      order.forEach(m => {
+        m.cons = m.mods ? m.req / m.mods : 0;
+        // stock items: customer mapping → else Planning's mapping (manual or auto)
+        const cm = (customerStockMappings[c.name] || {})[m.mk];
+        let descs, src;
+        if (cm && cm.length) { descs = cm.filter(d => aggregatedStock[d]); src = 'customer'; }
+        else { const gs = getStockForMaterial(m.mk, m.group, m.spec, m.uom); descs = (gs.items || []).map(i => i.desc); src = gs.isManual ? 'manual' : 'auto'; }
+        m.src = src;
+        m.items = descs.map(d => {
+          const sel = ovSelVariants(c.name, m.mk, d);
+          const vars = ovVariantsOf(d).map(v => {
+            const on = !sel || sel.includes(v.code);
+            const pk = d + '|||' + v.code;
+            if (!(pk in pools)) pools[pk] = v.qty;
+            return Object.assign({}, v, { on, avail: pools[pk], used: 0, pk });
+          });
+          return { desc: d, code: (aggregatedStock[d] || {}).code || '', uom: (aggregatedStock[d] || {}).uom || '', vars, partial: !!sel };
+        });
+        m.fetched = m.items.length > 0;
+        if (!m.fetched) { c.nofetch++; tot.nofetch++; }
+        let need = m.req, availBefore = 0, stockTotal = 0, iqc = 0;
+        m.items.forEach(it => it.vars.forEach(v => { if (!v.on) return; stockTotal += v.qty; iqc += v.iqc; availBefore += Math.max(0, pools[v.pk]); }));
+        m.items.forEach(it => it.vars.forEach(v => {
+          if (!v.on || need <= 0) return;
+          const take = Math.min(need, Math.max(0, pools[v.pk]));
+          if (take > 0) { pools[v.pk] -= take; v.used = take; need -= take; }
+        }));
+        m.stockTotal = stockTotal; m.iqc = iqc; m.availBefore = availBefore; m.stockUsed = m.req - need;
+        // open POs: item code / exact description of a fetched item, or exact description = material spec
+        const codes = new Set(m.items.map(i => nrm(i.code)).filter(Boolean));
+        const descN = new Set(m.items.map(i => nrm(i.desc)).concat([nrm(m.spec)]));
+        const selVk = new Set(), anySel = m.items.some(i => i.partial);
+        m.items.forEach(i => i.vars.forEach(v => { if (v.on) { if (v.code) selVk.add(vnrm(v.code)); if (v.name) selVk.add(vnrm(v.name)); } }));
+        m.pos = []; let poAvail = 0;
+        poOpen.forEach(p => {
+          if (!((p.code && codes.has(p.code)) || (p.desc && descN.has(p.desc)))) return;
+          const varOk = !p.vk || !anySel || selVk.has(p.vk);
+          const left = poLeft[p.id];
+          const e = { p, varOk, availBefore: left, used: 0 };
+          if (varOk) {
+            poAvail += Math.max(0, left);
+            if (need > 0 && left > 0) { const take = Math.min(need, left); poLeft[p.id] -= take; e.used = take; need -= take; }
+          }
+          m.pos.push(e);
+        });
+        m.poAvail = poAvail;
+        m.poUsed = m.req - m.stockUsed - need;
+        m.toOrder = need > 1e-9 ? need : 0;
+        m.status = m.req <= 0 ? 'none' : (!m.fetched && m.poUsed <= 0 && m.toOrder > 0 ? 'nofetch' : (m.toOrder > 0 ? 'order' : (m.poUsed > 0 ? 'po' : 'ok')));
+        if (m.toOrder > 0) c.need++;
+        if (m.poUsed > 0) c.poUsedN++;
+        tot.mats++;
+        if (m.status === 'order' || m.status === 'nofetch') tot.need++; else if (m.status === 'po') tot.poCover++; else if (m.status === 'ok') tot.stockCover++;
+      });
+      c.status = c.need ? 'order' : (c.poUsedN ? 'po' : 'ok');
+    });
+    return { list, tot, poCount: poOpen.length };
+  }
+  const MSTAT = { ok: ['Covered by stock', 'ok'], po: ['Covered with open PO', 'po'], order: ['Order more', 'bad'], nofetch: ['No stock item fetched', 'bad'], none: ['—', ''] };
+  function ovRenderFulfil() {
+    const host = document.getElementById('ovFulfilBody'); if (!host) return;
+    if (!lastAnalysis) { host.innerHTML = '<div class="ov-empty">Upload the planning sheet and the Store Stock Report first.</div>'; return; }
+    ovFul = ovBuildFulfil();
+    const T = ovFul.tot;
+    let h = '<div class="ov-kpis">' +
+      '<div class="ov-kpi"><div class="l">Customers with pending</div><div class="v">' + F(ovFul.list.length) + '</div><div class="s">' + F(T.pend) + ' modules · ' + MWt(T.pendW) + ' MW pending</div></div>' +
+      '<div class="ov-kpi ok"><div class="l">Covered by stock</div><div class="v">' + F(T.stockCover) + '</div><div class="s">customer × material lines</div></div>' +
+      '<div class="ov-kpi info"><div class="l">Covered with open PO</div><div class="v">' + F(T.poCover) + '</div><div class="s">' + F(ovFul.poCount) + ' open PO lines read from Pending PO</div></div>' +
+      '<div class="ov-kpi bad"><div class="l">Need to order</div><div class="v">' + F(T.need) + '</div><div class="s">lines short after stock + open PO</div></div>' +
+      '<div class="ov-kpi warn"><div class="l">No stock item fetched</div><div class="v">' + F(T.nofetch) + '</div><div class="s">map them with 🔗</div></div></div>';
+    if (!ovFul.list.length) { host.innerHTML = h + '<div class="ov-empty">No pending orders for the current filters. (Pending = quantity planned from today on, from the order memory.)</div>'; return; }
+    ovFul.list.forEach(c => {
+      if (ovFulNeedOnly && c.status !== 'order') return;
+      const ck = 'C|' + c.name;
+      const open = ovOpen.has(ck);
+      const st = c.status === 'order' ? '<span class="ov-st ov-st-mismatch">Order ' + c.need + ' material' + (c.need > 1 ? 's' : '') + '</span>' : (c.status === 'po' ? '<span class="ov-st ov-st-po">Covered with open PO</span>' : '<span class="ov-st ov-st-match">Ready from stock</span>');
+      const boms = [...new Set(c.orders.map(t => t.bom))];
+      h += '<details class="ov-cust" data-ok="' + attr(ck) + '"' + (open ? ' open' : '') + '><summary><span class="ov-caret">▸</span><span class="ov-prio" title="Priority — stock and open POs go to customers in this order">#' + c.prio + '</span>' +
+        '<span class="ov-cname">' + E(c.name) + '</span>' + boms.map(k => '<span class="ov-chip mod">' + E(_dModName(k)) + '</span>').join('') +
+        '<span class="ov-chip">' + [...c.lines].map(l => E(_dLineLabel(l))).join(', ') + '</span>' +
+        '<span class="ov-sum">' + F(c.pend) + ' pcs · ' + MWt(c.pendW) + ' MW pending · first planned ' + fmtDate(c.next) + '</span>' + st + '</summary>' +
+        '<div class="ov-cbody">' + (open ? ovCustBodyHTML(c) : '') + '</div></details>';
+    });
+    host.innerHTML = h;
+    host.querySelectorAll('details.ov-cust').forEach(d => d.addEventListener('toggle', () => {
+      const k = d.getAttribute('data-ok');
+      if (d.open) { ovOpen.add(k); const b = d.querySelector('.ov-cbody'); if (b && !b.innerHTML) { const c = ovFul.list.find(x => 'C|' + x.name === k); if (c) b.innerHTML = ovCustBodyHTML(c); } }
+      else ovOpen.delete(k);
+    }));
+    const term = ((document.getElementById('planSearchBox') || {}).value || '').toLowerCase().trim();
+    if (term) ovSearch(term);
+  }
+  function ovCustBodyHTML(c) {
+    const ca = attr(c.name);
+    const origMods = [...new Set(c.orders.map(t => t.modKey))];
+    let h = '<div class="ov-bomrow"><b>BOM used:</b> ' + origMods.map(k => '<label class="ov-bomsel">' + E(k ? _dModName(k) + ' orders' : 'Orders with no module type') + ' → <select data-act="bom" data-c="' + ca + '" data-m="' + attr(k || '') + '">' +
+      modules.map(m => '<option value="' + attr(m.key) + '"' + (((ovBom[c.name] || {})[k] || k) === m.key ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '</select></label>').join('') +
+      ' <span class="ov-muted">Consumption per module comes live from the Consumption tab.</span></div>';
+    h += '<table class="ov-in"><thead><tr><th>Line</th><th>OA No</th><th>BOM</th><th class="num">Wp</th><th class="num">Order Qty</th><th class="num">Completed</th><th class="num">Pending</th><th class="num">Pending MW</th><th>First planned</th></tr></thead><tbody>' +
+      c.orders.map(t => '<tr><td>' + E(_dLineLabel(t.line)) + '</td><td>' + E(t.oa || '—') + '</td><td>' + (t.bomMissing ? '<span class="ov-st ov-st-mismatch">BOM "' + E(t.bom || '?') + '" missing</span>' : '<span class="mod-badge">' + E(_dModName(t.bom)) + '</span>') + '</td><td class="num">' + F(t.wp, 1) +
+        '</td><td class="num">' + (t.orderQty ? F(t.orderQty) : '—') + '</td><td class="num ok">' + F(t.completed) + '</td><td class="num warn"><b>' + F(t.pending) + '</b></td><td class="num">' + MWt(t.pending * (t.wp || 0)) + '</td><td>' + fmtDate(t.nextDate) + '</td></tr>').join('') + '</tbody></table>';
+    h += '<div class="ov-sub-h">Materials for the pending quantity — stock and open POs left by the customers before this one (priority #' + c.prio + ')</div>';
+    h += '<div class="ov-scroll"><table class="ov-tbl ov-mats"><thead><tr><th>#</th><th>Material</th><th>Specification</th><th>UOM</th><th class="num">Cons. / module</th><th class="num">Pending modules</th><th class="num">Required</th><th>Stock items fetched</th>' +
+      '<th class="num">Stock available</th><th class="num">Stock used</th><th class="num">Open PO used</th><th class="num">To order</th><th>Status</th></tr></thead><tbody>';
+    c.mats.forEach((m, i) => {
+      const mkk = 'M|' + c.name + '|' + m.mk;
+      const open = ovOpen.has(mkk);
+      const S = MSTAT[m.status] || MSTAT.none;
+      const nv = m.items.reduce((s, it) => s + it.vars.length, 0), non = m.items.reduce((s, it) => s + it.vars.filter(v => v.on).length, 0);
+      h += '<tr class="ov-row ov-mrow' + (open ? ' open' : '') + (m.toOrder > 0 ? ' ov-bad' : '') + '" data-ok="' + attr(mkk) + '"><td class="num">' + (i + 1) + '</td><td><span class="ov-caret">▸</span>' + E(m.group) + '</td><td class="ov-desc">' + E(m.spec) + '</td><td>' + E(m.uom) +
+        '</td><td class="num">' + F(m.cons, 6) + '</td><td class="num">' + F(m.mods) + '</td><td class="num"><b>' + F(m.req, 3) + '</b></td>' +
+        '<td>' + (m.fetched ? '<span class="ov-chip">' + m.items.length + ' item' + (m.items.length > 1 ? 's' : '') + '</span><span class="ov-chip">' + non + '/' + nv + ' variants</span><span class="ov-muted">' + (m.src === 'customer' ? 'customer map' : m.src === 'manual' ? 'manual map' : 'auto') + '</span>' : '<span class="ov-st ov-st-mismatch">not fetched</span>') + '</td>' +
+        '<td class="num">' + F(m.availBefore, 3) + (m.iqc ? '<div class="ov-iqc-s">incl. ' + F(m.iqc, 3) + ' under IQC (total)</div>' : '') + '</td><td class="num">' + F(m.stockUsed, 3) + '</td><td class="num">' + (m.poUsed > 0 ? F(m.poUsed, 3) : '—') + (m.pos.length ? '<div class="ov-iqc-s">' + m.pos.length + ' PO line' + (m.pos.length > 1 ? 's' : '') + '</div>' : '') +
+        '</td><td class="num ' + (m.toOrder > 0 ? 'bad' : 'ok') + '"><b>' + (m.toOrder > 0 ? F(m.toOrder, 3) : '0') + '</b></td><td><span class="ov-st ov-st-' + S[1] + '">' + S[0] + '</span></td></tr>';
+      h += '<tr class="ov-detail"' + (open ? '' : ' hidden') + ' data-for="' + attr(mkk) + '"><td colspan="13">' + ovMatDetailHTML(c, m) + '</td></tr>';
+    });
+    return h + '</tbody></table></div>';
+  }
+  function ovMatDetailHTML(c, m) {
+    const ca = attr(c.name), ma = attr(m.mk);
+    let h = '<div class="ov-dt"><div class="ov-dt-h">Stock items &amp; variants <span class="ov-muted">— tick / untick a variant to count it for ' + E(c.name) + ' (same selection as Customer Materials)</span>' +
+      ' <button class="btn btn-outline ov-mini" data-act="map" data-c="' + ca + '" data-k="' + ma + '">🔗 Change stock items</button></div>';
+    if (!m.items.length) h += '<div class="ov-muted" style="padding:4px 0 8px">No stock item is mapped to this material — use 🔗 to fetch one.</div>';
+    else {
+      h += '<table class="ov-in"><thead><tr><th></th><th>Stock item / variant</th><th>Item code</th><th class="num">Stock</th><th class="num">of which under IQC</th><th class="num">Left before this customer</th><th class="num">Used here</th></tr></thead><tbody>';
+      m.items.forEach((it, ii) => {
+        h += '<tr class="ov-it"><td></td><td><b>' + E(it.desc) + '</b></td><td>' + E(it.code || '—') + '</td><td class="num">' + F(it.vars.reduce((s, v) => s + v.qty, 0), 3) + '</td><td class="num">' + F(it.vars.reduce((s, v) => s + v.iqc, 0), 3) + '</td><td></td><td class="num">' + F(it.vars.reduce((s, v) => s + v.used, 0), 3) + '</td></tr>';
+        it.vars.forEach((v, vi) => {
+          h += '<tr class="' + (v.on ? '' : 'ov-off') + '"><td><input type="checkbox" data-act="var" data-c="' + ca + '" data-k="' + ma + '" data-d="' + attr(it.desc) + '" data-v="' + attr(v.code) + '"' + (v.on ? ' checked' : '') + ' title="Count this variant for this customer"></td>' +
+            '<td style="padding-left:18px">' + E(v.code || '—') + ' — ' + E(v.name || (v.code ? '' : 'No variant')) + '</td><td></td><td class="num">' + F(v.qty, 3) + '</td><td class="num">' + (v.iqc ? '<span class="ov-iqc">' + F(v.iqc, 3) + '</span>' : '—') +
+            '</td><td class="num">' + (v.on ? F(Math.max(0, v.avail), 3) : '—') + '</td><td class="num">' + (v.used ? '<b>' + F(v.used, 3) + '</b>' : '—') + '</td></tr>';
+        });
+      });
+      h += '</tbody></table>';
+    }
+    h += '<div class="ov-dt-h">Open purchase orders <span class="ov-muted">— from the Pending PO tab, matched by item code or exact description; earlier customers use them first</span></div>';
+    if (!m.pos.length) h += '<div class="ov-muted" style="padding:4px 0 8px">No open PO line found for this material.</div>';
+    else {
+      h += '<table class="ov-in"><thead><tr><th>PO No</th><th>PO Date</th><th>Vendor</th><th>Variant</th><th class="num">PO pending qty</th><th class="num">Left before this customer</th><th class="num">Used here</th><th class="num">Price</th><th>Currency</th><th>Project</th><th>Status</th></tr></thead><tbody>';
+      m.pos.forEach(e => {
+        const r = e.p.r;
+        h += '<tr class="' + (e.varOk ? '' : 'ov-off') + '"><td><b>' + E(r.poNo) + '</b></td><td>' + E(ovPoDate(r.poDate)) + '</td><td>' + E(r.vendor || '') + '</td><td>' + E(r.variant || '—') + (e.varOk ? '' : ' <span class="ov-muted">(variant not ticked — not counted)</span>') +
+          '</td><td class="num">' + F(e.p.qty, 3) + '</td><td class="num">' + F(Math.max(0, e.availBefore), 3) + '</td><td class="num">' + (e.used ? '<b>' + F(e.used, 3) + '</b>' : '—') + '</td><td class="num">' + E(r.price || '') + '</td><td>' + E(r.currency || '') + '</td><td>' + E(r.project || '') + '</td><td>' + E(r.status || '') + '</td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+    h += '<div class="ov-calc">Required <b>' + F(m.req, 3) + '</b> − stock used <b>' + F(m.stockUsed, 3) + '</b> − open PO used <b>' + F(m.poUsed, 3) + '</b> = <b class="' + (m.toOrder > 0 ? 'bad' : 'ok') + '">' + F(m.toOrder, 3) + ' ' + E(m.uom) + ' to order</b></div>';
+    return h + '</div>';
+  }
+  function ovPoDate(v) {
+    const n = Number(v);
+    if (isFinite(n) && n > 20000 && n < 80000) { const d = new Date(Math.round((n - 25569) * 864e5)); return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(/ /g, '-'); }
+    return String(v == null ? '' : v);
+  }
+
+  function ovSearch(term) {
+    term = (term || '').toLowerCase().trim();
+    document.querySelectorAll('#ovFulfilBody details.ov-cust').forEach(d => {
+      const k = d.getAttribute('data-ok').slice(2);
+      const c = ovFul && ovFul.list.find(x => x.name === k);
+      const hay = c ? (c.name + ' ' + c.orders.map(t => t.oa + ' ' + _dModName(t.bom)).join(' ') + ' ' + c.mats.map(m => m.group + ' ' + m.spec).join(' ')).toLowerCase() : d.textContent.toLowerCase();
+      d.style.display = !term || hay.includes(term) ? '' : 'none';
+    });
+  }
+  window._ovSearch = ovSearch;
+
+  // ── render scheduling (coalesces the many calls Planning makes after an analysis / filter change) ──
+  function ovRenderAll() {
+    try { ovRenderWp(); } catch (e) { console.warn('[Overview] Wp table', e); }
+    const v = typeof activePlanView !== 'undefined' ? activePlanView : '';
+    try { if (v === 'fulfil') ovRenderFulfil(); else ovFul = null; } catch (e) { console.warn('[Overview] fulfilment', e); }
+    try { if (v === 'stockMw') ovRenderStock(); else ovStk = null; } catch (e) { console.warn('[Overview] stock MW', e); }
+  }
+  function ovSchedule() { clearTimeout(ovTimer); ovTimer = setTimeout(ovRenderAll, 0); }
+  window._ovSchedule = ovSchedule;
+  window._ovRenderAll = ovRenderAll;
+  window._ovModels = () => ({ fulfil: ovFul || (lastAnalysis ? ovBuildFulfil() : null), stock: ovStk || (lastAnalysis ? ovBuildStock() : null), wp: ovWpRows() });
+
+  // ── events ──
+  function ovBind() {
+    const fh = document.getElementById('ovFulfilBody');
+    if (fh && !fh._ovBound) {
+      fh._ovBound = true;
+      fh.addEventListener('click', e => {
+        const b = e.target.closest('[data-act="map"]');
+        if (b) { e.preventDefault(); if (typeof window.openCustomerMapModal === 'function') window.openCustomerMapModal(b.getAttribute('data-c'), b.getAttribute('data-k')); return; }
+        if (e.target.closest('input,select,button,label,a')) return;
+        const tr = e.target.closest('tr.ov-mrow'); if (!tr) return;
+        const k = tr.getAttribute('data-ok');
+        const det = tr.nextElementSibling;
+        const open = !ovOpen.has(k);
+        if (open) ovOpen.add(k); else ovOpen.delete(k);
+        tr.classList.toggle('open', open);
+        if (det && det.classList.contains('ov-detail')) det.hidden = !open;
+      });
+      fh.addEventListener('change', e => {
+        const t = e.target;
+        const act = t.getAttribute && t.getAttribute('data-act');
+        if (act === 'bom') {
+          const c = t.getAttribute('data-c'), m = t.getAttribute('data-m');
+          ovBom[c] = ovBom[c] || {};
+          if (t.value === m) delete ovBom[c][m]; else ovBom[c][m] = t.value;
+          if (!Object.keys(ovBom[c]).length) delete ovBom[c];
+          ovSaveJson(OV_BOM_LS, ovBom);
+          ovRenderFulfil();
+        } else if (act === 'var') {
+          const c = t.getAttribute('data-c'), mk = t.getAttribute('data-k'), d = t.getAttribute('data-d'), v = t.getAttribute('data-v');
+          const all = ovVariantsOf(d).map(x => x.code);
+          const cvKey = c + '|||' + mk + '|||' + d;
+          let sel = ovSelVariants(c, mk, d); sel = sel ? sel.slice() : all.slice();
+          if (t.checked) { if (!sel.includes(v)) sel.push(v); } else sel = sel.filter(x => x !== v);
+          if (all.every(x => sel.includes(x))) delete customerVariantSelections[cvKey]; else customerVariantSelections[cvKey] = sel;
+          try { savePlanOverrides(); } catch (err) {}
+          ovRenderFulfil();
+        }
+      });
+    }
+    const sh = document.getElementById('ovStockBody');
+    if (sh && !sh._ovBound) {
+      sh._ovBound = true;
+      sh.addEventListener('click', e => {
+        const tr = e.target.closest('tr.ov-row'); if (!tr) return;
+        const k = tr.getAttribute('data-ok');
+        if (ovOpen.has(k)) ovOpen.delete(k); else ovOpen.add(k);
+        ovRenderStock();
+      });
+    }
+  }
+  window.ovFulfilPrio = function (v) { ovPrio = v === 'mw' ? 'mw' : 'date'; try { localStorage.setItem(OV_PRIO_LS, ovPrio); } catch (e) {} ovRenderFulfil(); };
+  window.ovFulfilNeedOnly = function (on) { ovFulNeedOnly = !!on; ovRenderFulfil(); };
+  window.ovFulfilExpand = function (open) {
+    if (!ovFul) return;
+    ovFul.list.forEach(c => { if (open) ovOpen.add('C|' + c.name); else ovOpen.delete('C|' + c.name); });
+    if (!open) [...ovOpen].forEach(k => { if (k.startsWith('M|')) ovOpen.delete(k); });
+    ovRenderFulfil();
+  };
+  window.ovStockFilter = function () {
+    ovStkMismatchOnly = !!(document.getElementById('ovStkMismatch') || {}).checked;
+    ovStkMappedOnly = !!(document.getElementById('ovStkMapped') || {}).checked;
+    ovRenderStock();
+  };
+
+  // ══════════════════════════ Excel sheets (added to the Planning report) ══════════════════════════
+  window._ovExportSheets = function (XS, wb) {
+    const names = [];
+    // Wp Summary
+    const wl = ovWpRows();
+    if (wl.length) {
+      const out = [], kinds = [];
+      const first = 4; const byMod = {};
+      wl.forEach(a => { (byMod[a.mod] = byMod[a.mod] || []).push(a); });
+      const subRows = [];
+      const V = a => [0, 0, a.orders, 0, a.orderQty, a.completed, a.pending, a.pending * a.wp / 1e6, a.inPeriod, a.inPeriod * a.wp / 1e6, Math.max(0, a.orderQty - a.completed - a.pending)];
+      const gsum = new Array(11).fill(0);
+      Object.keys(byMod).forEach(m => {
+        const start = first + out.length;
+        const ssum = new Array(11).fill(0);
+        byMod[m].forEach(a => { V(a).forEach((x, j) => { ssum[j] += x; gsum[j] += x; }); });
+        byMod[m].forEach(a => {
+          out.push([_dModName(m), a.wp, a.orders, a.cust.size, a.orderQty, a.completed, a.pending, { f: 'G{r}*B{r}/1000000', v: a.pending * a.wp / 1e6 }, a.inPeriod, { f: 'I{r}*B{r}/1000000', v: a.inPeriod * a.wp / 1e6 }, { f: 'MAX(0,E{r}-F{r}-G{r})', v: Math.max(0, a.orderQty - a.completed - a.pending) }]);
+          kinds.push('');
+        });
+        const end = first + out.length - 1;
+        const CI = { C: 2, E: 4, F: 5, G: 6, H: 7, I: 8, J: 9, K: 10 };
+        const st = col => ({ f: 'SUBTOTAL(9,' + col + start + ':' + col + end + ')', v: ssum[CI[col]] });
+        out.push([_dModName(m) + ' — total', '', st('C'), '', st('E'), st('F'), st('G'), st('H'), st('I'), st('J'), st('K')]);
+        kinds.push('sub'); subRows.push(out.length);
+      });
+      const last = first + out.length - 1;
+      const GI = { C: 2, E: 4, F: 5, G: 6, H: 7, I: 8, J: 9, K: 10 };
+      const gt = col => ({ f: 'SUBTOTAL(9,' + col + first + ':' + col + last + ')', v: gsum[GI[col]] });
+      out.push(['ALL MODULES — total', '', gt('C'), '', gt('E'), gt('F'), gt('G'), gt('H'), gt('I'), gt('J'), gt('K')]);
+      kinds.push('total');
+      XS.utils.book_append_sheet(wb, _xlSheet(XS, {
+        title: 'Wp-wise modules', subtitle: 'Selected period and filters · Pending / Completed from the order memory · MW and Not yet planned are formulas · ' + ((document.getElementById('planDateRange') || {}).textContent || ''),
+        headers: ['Module', 'Wp', 'Orders', 'Customers', 'Order Qty', 'Completed', 'Pending', 'Pending MW', 'In selected period', 'MW in period', 'Not yet planned'],
+        rows: out, rowKinds: kinds, textCols: [0], widths: [24, 9, 9, 11, 13, 13, 13, 12, 16, 13, 15],
+        numFmts: { 1: '0.0', 2: '#,##0', 3: '#,##0', 4: '#,##0', 5: '#,##0', 6: '#,##0', 7: '0.000', 8: '#,##0', 9: '0.000', 10: '#,##0' }
+      }), 'Wp Summary');
+      names.push('Wp Summary');
+    }
+    // Stock in MW
+    const S = ovStk || ovBuildStock();
+    const srows = S.rows.filter(r => r.mapped || r.status === 'mismatch' || r.status === 'onlystmt' || r.status === 'onlyrep');
+    if (srows.length) {
+      const out = srows.map(r => [r.matLabel || '(not used in any BOM)', r.code, r.desc, r.uom, r.cpm || '',
+        r.r ? r.r.qty : '', r.r ? r.r.iqc : '', r.r ? r.r.rej : '', r.r ? { f: 'IFERROR(F{r}/E{r},"")', v: r.rMW != null ? r.rMW : 0 } : '',
+        r.s ? r.s.qty : '', r.s ? r.s.iqc : '', r.s ? { f: 'IFERROR(J{r}/E{r},"")', v: r.sMW != null ? r.sMW : 0 } : '',
+        r.r && r.s ? { f: 'F{r}-J{r}', v: r.r.qty - r.s.qty } : '', r.r && r.s && r.cpm ? { f: 'IFERROR(I{r}-L{r},"")', v: (r.rMW || 0) - (r.sMW || 0) } : '', ST_LABEL[r.status]]);
+      XS.utils.book_append_sheet(wb, _xlSheet(XS, {
+        title: 'Stock in MW — Store Stock Report vs Store Stock Statement',
+        subtitle: 'Rejected locations ignored · Under IQC counted (shown in its own column) · MW = Stock ÷ Qty per MW (yellow — change it and MW recalculates) · Statement: ' + (S.hasStmt ? S.stName : 'not uploaded'),
+        headers: ['Used for (BOM material)', 'Item Code', 'Item Description', 'UOM', 'Qty per MW', 'Report stock (excl. rejected)', 'Report: of which under IQC', 'Report: rejected (ignored)', 'Report MW',
+          'Statement stock (excl. rejected)', 'Statement: of which under IQC', 'Statement MW', 'Difference qty (Report − Statement)', 'Difference MW', 'Status'],
+        rows: out, inputCols: [4], textCols: [0, 1, 2, 3, 14], widths: [40, 14, 46, 7, 13, 15, 14, 14, 11, 15, 14, 11, 16, 12, 16],
+        numFmts: { 4: '#,##0.000', 5: '#,##0.###', 6: '#,##0.###', 7: '#,##0.###', 8: '0.000', 9: '#,##0.###', 10: '#,##0.###', 11: '0.000', 12: '#,##0.###', 13: '0.000' }
+      }), 'Stock in MW');
+      names.push('Stock in MW');
+    }
+    // Customer Fulfilment
+    const FM = ovFul || ovBuildFulfil();
+    if (FM && FM.list.length) {
+      const out = [], po = [];
+      FM.list.forEach(c => c.mats.forEach(m => {
+        out.push([c.prio, c.name, m.group, m.spec, m.uom, m.cons, m.mods, { f: 'F{r}*G{r}', v: m.req }, m.availBefore, { f: 'MIN(H{r},I{r})', v: m.stockUsed }, m.poAvail,
+          { f: 'MAX(0,MIN(H{r}-J{r},K{r}))', v: m.poUsed }, { f: 'MAX(0,H{r}-J{r}-L{r})', v: m.toOrder }, (MSTAT[m.status] || MSTAT.none)[0],
+          m.items.map(i => i.desc + (i.partial ? ' [' + i.vars.filter(v => v.on).map(v => v.code || 'no variant').join(', ') + ']' : '')).join(' | '), c.next ? new Date(c.next).toISOString().slice(0, 10) : '', [...m.boms].join(', ')]);
+        m.pos.forEach(e => {
+          const r = e.p.r;
+          po.push([c.prio, c.name, m.group + ' — ' + m.spec, String(r.poNo == null ? '' : r.poNo), ovPoDate(r.poDate), r.vendor || '', r.itemCode || '', r.desc || '', r.variant || '', e.p.qty, Math.max(0, e.availBefore), e.used,
+            N(r.price) || (r.price || ''), r.currency || '', r.project || '', r.status || '', e.varOk ? '' : 'Variant not ticked — not counted']);
+        });
+      }));
+      XS.utils.book_append_sheet(wb, _xlSheet(XS, {
+        title: 'Customer Fulfilment — what each customer still needs, and what to order',
+        subtitle: 'Pending = planned from today on · Customers in priority order (' + (ovPrio === 'mw' ? 'largest pending MW first' : 'earliest planned date first') + ') · Stock / open PO available = left by earlier customers · Yellow cells can be changed',
+        headers: ['Priority', 'Customer', 'Material', 'Specification', 'UOM', 'Consumption / module', 'Pending modules', 'Required', 'Stock available', 'Stock used', 'Open PO available', 'Open PO used', 'To order', 'Status', 'Stock items (variants)', 'First planned', 'BOM'],
+        rows: out, inputCols: [5, 6, 8, 10], textCols: [1, 2, 3, 4, 13, 14, 15, 16], widths: [8, 24, 26, 40, 7, 13, 12, 13, 14, 13, 14, 13, 13, 20, 50, 12, 16],
+        numFmts: { 5: '#,##0.######', 6: '#,##0', 7: '#,##0.###', 8: '#,##0.###', 9: '#,##0.###', 10: '#,##0.###', 11: '#,##0.###', 12: '#,##0.###' }
+      }), 'Customer Fulfilment');
+      names.push('Customer Fulfilment');
+      if (po.length) {
+        XS.utils.book_append_sheet(wb, _xlSheet(XS, {
+          title: 'Fulfilment — open PO lines per customer material', subtitle: 'From the Pending PO tab (open lines with a PO No) · matched by item code or exact description · Used = given to this customer in priority order',
+          headers: ['Priority', 'Customer', 'Material', 'PO No', 'PO Date', 'Vendor', 'PO Item Code', 'PO Description', 'Variant', 'PO pending qty', 'Left before this customer', 'Used for this customer', 'Price', 'Currency', 'Project Code', 'Status', 'Note'],
+          rows: po, textCols: [1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16], widths: [8, 24, 44, 14, 12, 26, 14, 40, 14, 13, 15, 15, 10, 9, 14, 12, 30],
+          numFmts: { 9: '#,##0.###', 10: '#,##0.###', 11: '#,##0.###' }
+        }), 'Fulfilment PO Lines');
+        names.push('Fulfilment PO Lines');
+      }
+    }
+    return names;
+  };
+
+  // ── init ──
+  function ovInit() {
+    ovBind();
+    const ps = document.getElementById('ovPrioSel'); if (ps) ps.value = ovPrio;
+    try { setupDropZone('stmtUpload', 'stmtFileInput', ovReadStmtFile); } catch (e) { console.warn('[Overview] statement zone', e); }
+    analysisDB.load(OV_STMT_IDB).then(st => {
+      if (st && Array.isArray(st.rows) && st.rows.length) ovSetStmt(st, true);
+      else {
+        // No statement here yet — take the deployed one, if any (once per session)
+        let tried = false; try { tried = sessionStorage.getItem('ovStmtTried') === '1'; sessionStorage.setItem('ovStmtTried', '1'); } catch (e) {}
+        if (tried) return;
+        fetch('https://scm-ease-admin.scmease31.workers.dev/api/shared-planning').then(r => r.ok ? r.json() : null).then(d => {
+          if (d && d.rawData && d.rawData.stmt) window._ovAdoptStmt(d.rawData.stmt);
+        }).catch(() => {});
+      }
+    }).catch(() => {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ovInit); else ovInit();
 })();
 </script>
 </body>
