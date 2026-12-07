@@ -7383,14 +7383,19 @@ function buildAutoStockMapping(materialGroup, materialSpec, materialUom) {
     const dims = extractDims(s);
     if (dims) {
       matchedKeys.push(...findByKeywords('solar glass', dims[0], dims[1]));
+      const keep = fn => { const f = matchedKeys.filter(fn); if (f.length) { matchedKeys.length = 0; matchedKeys.push(...f); } };
+      // "w/o hole" / "without hole" is a glass WITHOUT holes (it used to be read as "has a hole")
+      const holed = t => { t = t.toLowerCase(); return (/hole/.test(t) && !/(w\/o|without|no)\s*-?\s*hole/.test(t)) || t.includes('pattern') || t.includes('grid'); };
+      // Thickness (third dimension): 2376x1128x2 must not take 2376x1128x1.6
+      const thick = t => { const m = String(t).match(/\d+\s*[xX×]\s*\d+\s*[xX×]\s*(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : null; };
+      const th = thick(s);
+      if (th != null) keep(k => thick(k) === th);
+      // ARC (front) vs Non-ARC (back): each side only takes its own glass, so they no longer share one stock
+      const nonArc = t => /\bnarc\b|non[\s-]*arc/i.test(t);
+      if (nonArc(s)) keep(k => nonArc(k));
+      else if (/\barc\b/i.test(s)) keep(k => !nonArc(k));
       // Distinguish with/without hole
-      if (s.includes('hole') || s.includes('pattern')) {
-        const filtered = matchedKeys.filter(k => k.toLowerCase().includes('hole') || k.toLowerCase().includes('pattern'));
-        if (filtered.length) { matchedKeys.length = 0; matchedKeys.push(...filtered); }
-      } else {
-        const filtered = matchedKeys.filter(k => !k.toLowerCase().includes('hole') && !k.toLowerCase().includes('pattern'));
-        if (filtered.length) { matchedKeys.length = 0; matchedKeys.push(...filtered); }
-      }
+      if (holed(s)) keep(k => holed(k)); else keep(k => !holed(k));
     }
   }
   // Thermal Ribbon (printer ribbon). Checked early: "…for Barcode" / "…for back Label" were caught by the
